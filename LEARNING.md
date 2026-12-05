@@ -15,11 +15,27 @@ without AI help.
 
 **Concepts:** messages and roles, system prompt, tokens, temperature, streaming
 
-- What does this code do?
-- Why is it written this way?
-- If it breaks, how will I fix it?
-- The change I made without AI:
-- What I broke on purpose, and how I fixed it:
+**What does this code do?**
+It is a chatbot that runs in the terminal. It creates a Gemini model with LangChain's Gemini
+library and keeps asking for input until the user types "exit". Each user message is added to
+the history, and the whole history is sent to the LLM. The reply is streamed: it is printed piece
+by piece as it arrives. When all the pieces have arrived, the full reply is also saved in the
+history, so the LLM remembers the conversation. For each message, the code also measures the
+time to the first piece of the reply and the total time.
+
+**Why is it written this way?**
+It is kept small and simple: one file and a loop in the terminal, with no website yet.
+
+**If it breaks, how will I fix it?**
+First, read the error and look for common ones, such as 429 (too many requests) or 500
+(a problem on Google's side). Then debug the code line by line.
+
+**The change I made without AI:**
+I updated the system prompt. The bot now replies in the user's language (Hindi, English or
+Hinglish), or in the language the user asks for. I also added rules for a polite tone.
+
+**What I broke on purpose, and how I fixed it:**
+Not done yet. The code is small, so I did not break it.
 
 ---
 

@@ -11,6 +11,7 @@ requires-python = ">=3.12"
 dependencies = [
     "google-genai>=3.7.0",      # Gemini SDK: Level 1 chatbot
     "groq>=1.7.0",              # Groq Whisper: speech-to-text test on the 5 clips
+    "langchain-google-genai>=4.5.4", # LangChain chat model for Gemini (used by the agent)
     "pandas>=3.1.2",            # explore and clean the Kaggle CSV
     "psycopg[binary]>=3.3.9",   # Postgres driver
     "python-dotenv>=1.2.4",     # load keys from .env

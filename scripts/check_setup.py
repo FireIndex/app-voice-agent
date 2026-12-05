@@ -55,7 +55,7 @@ def check_keys() -> None:
 
 
 def check_gemini() -> None:
-    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
     if not os.getenv("GOOGLE_API_KEY"):
         return report(f"Gemini ({model})", "SKIP", "no GOOGLE_API_KEY")
     from google import genai
