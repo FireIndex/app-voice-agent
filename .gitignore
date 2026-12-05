@@ -26,6 +26,9 @@ data/**/images/
 evals/voice_clips/*
 !evals/voice_clips/README.md
 
+# Your private notes and saved chats with Claude (scripts/export_chat.py)
+notes/
+
 # Week 3+ (web)
 node_modules/
 dist/
