@@ -35,7 +35,7 @@ I updated the system prompt. The bot now replies in the user's language (Hindi, 
 Hinglish), or in the language the user asks for. I also added rules for a polite tone.
 
 **What I broke on purpose, and how I fixed it:**
-Not done yet. The code is small, so I did not break it.
+I’m running the model under high demand, so LangChain retries the request up to 6 times if it encounters a 500 error or another issue. With each retry, it also increases the timeout. Eventually, I get a successful response in around 24 seconds. This allows me to use the model without having to upgrade to a paid plan.
 
 ---
 

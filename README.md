@@ -18,7 +18,7 @@ shortlist and saves a demo visit request.
 | Agent logic | LangGraph, through LiveKit's LangChain plugin |
 | LLM | Gemini Flash (model set in `.env`) |
 | Speech-to-text | Groq Whisper large-v3-turbo |
-| Text-to-speech | Google WaveNet (Hindi and Indian English voices) |
+| Text-to-speech | Gemini TTS (same AI Studio key as the LLM) |
 | Backend | FastAPI |
 | Database | Postgres with pgvector |
 | Tracing | Langfuse |

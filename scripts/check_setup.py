@@ -19,7 +19,6 @@ LATER_KEYS = [
     "LIVEKIT_URL",
     "LIVEKIT_API_KEY",
     "LIVEKIT_API_SECRET",
-    "GOOGLE_APPLICATION_CREDENTIALS",
     "LANGFUSE_PUBLIC_KEY",
     "LANGFUSE_SECRET_KEY",
     "LANGFUSE_BASE_URL",
@@ -69,6 +68,21 @@ def check_gemini() -> None:
         report(f"Gemini ({model})", "FAIL", first_line(error))
 
 
+def check_gemini_tts() -> None:
+    model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")
+    if not os.getenv("GOOGLE_API_KEY"):
+        return report(f"Gemini TTS ({model})", "SKIP", "no GOOGLE_API_KEY")
+    from google import genai
+
+    try:
+        # The TTS models exist only in API version v1beta. Looking the model up costs no quota.
+        client = genai.Client(http_options={"api_version": "v1beta"})
+        client.models.get(model=model)
+        report(f"Gemini TTS ({model})", "PASS", "key works, model available")
+    except Exception as error:  # noqa: BLE001 - any error means this check failed
+        report(f"Gemini TTS ({model})", "FAIL", first_line(error))
+
+
 def check_groq() -> None:
     model = os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo")
     if not os.getenv("GROQ_API_KEY"):
@@ -110,6 +124,7 @@ if __name__ == "__main__":
     check_python()
     check_keys()
     check_gemini()
+    check_gemini_tts()
     check_groq()
     check_database()
     print("\nAll week-1 checks passed." if failures == 0 else f"\n{failures} check(s) failed.")
