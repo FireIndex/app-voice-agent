@@ -1,0 +1,28 @@
+[project]
+name = "used-car-finder"
+version = "0.1.0"
+description = "Hinglish voice assistant for a made-up used-car marketplace (GenAI portfolio project)"
+readme = "README.md"
+requires-python = ">=3.12"
+# Week 1 only. Add the rest when its level starts:
+#   week 2-3: fastapi, uvicorn, langgraph, langchain-google-genai, pgvector
+#   week 4:   livekit-agents and its plugins (groq, google, silero)
+#   week 5:   langfuse
+dependencies = [
+    "google-genai>=3.7.0",      # Gemini SDK: Level 1 chatbot
+    "groq>=1.7.0",              # Groq Whisper: speech-to-text test on the 5 clips
+    "pandas>=3.1.2",            # explore and clean the Kaggle CSV
+    "psycopg[binary]>=3.3.9",   # Postgres driver
+    "python-dotenv>=1.2.4",     # load keys from .env
+    "sqlalchemy>=2.1.10",       # load tables into Postgres
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",         # run notebooks in VS Code (data exploration)
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100

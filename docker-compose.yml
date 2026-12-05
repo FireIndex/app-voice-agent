@@ -1,0 +1,21 @@
+# Local Postgres with pgvector. Start: docker compose up -d   Stop: docker compose down
+# The password is for your laptop only; the hosted database gets its own.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: carfinder-db
+    environment:
+      POSTGRES_USER: carfinder
+      POSTGRES_PASSWORD: carfinder
+      POSTGRES_DB: carfinder
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carfinder"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

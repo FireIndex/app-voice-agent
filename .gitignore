@@ -1,0 +1,38 @@
+# Secrets: never commit real keys
+.env
+.env.*
+!.env.example
+*service-account*.json
+*credentials*.json
+gcp-*.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data: the Kaggle CSV and anything built from it stay local (rebuild with the scripts)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+# No dataset images in this repo, ever (placeholders only)
+data/**/images/
+
+# Voice test clips are other people's voices: keep them off GitHub
+evals/voice_clips/*
+!evals/voice_clips/README.md
+
+# Week 3+ (web)
+node_modules/
+dist/
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
