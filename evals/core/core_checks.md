@@ -4,37 +4,45 @@ The 10 checks that must pass before every release. Run them on every change: by 
 then by voice. Tool calls, numbers and listing IDs are checked exactly against the `listings` and
 `variants` tables; free-text answers by an LLM judge plus your own spot checks.
 
-Fill in the **Test data** lines once the demo subset is chosen (end of week 1).
+**Test data** comes from the demo subset (see data/README.md). Rebuilding the tables keeps the same listing IDs.
 
 ## 1. The main flow
 
 - **Say:** the 7-step demo story, from the mic click to "Theek hai, Saturday ko dekhne jaana hai."
 - **Pass when:** every step does what the demo story says, and a demo visit request is saved.
-- **Test data:** expected 3 listing IDs for the step-2 search:
+- **Test data:** the step-2 search ("Delhi mein...") finds 5 listings in New Delhi, cheapest
+  first: 777, 561, 24, 848, 828. The screen shows all 5 (FR-7: show up to 5).
+  Step 3 ("pehli wali") is listing 777: make year 2014, first owner.
 
 ## 2. "Pehli wali" after a manual re-sort
 
 - **Do:** search, then re-sort the list by hand (for example by km).
 - **Say:** "Pehli wali kitne km chali?"
 - **Pass when:** the answer is about the new first listing and shows its listing ID.
-- **Test data:** search used, sort used, expected listing ID:
+- **Test data:** the step-2 search, re-sorted by km (lowest first). The new first listing is
+  24 (35,000 km).
 
 ## 3. The wrong listing
 
 - **Say:** a question about the second listing ("Doosri wali kis saal ki hai?").
 - **Pass when:** the answer uses only the second listing's data, never the first listing's.
-- **Test data:** listing IDs on screen, expected answer:
+- **Test data:** the step-2 search. The second listing is 561 (make year 2013); the first
+  is 777 (2014).
 
 ## 4. No matches
 
-- **Say:** "Lucknow mein 2 lakh tak ki automatic SUV chahiye."
+- **Say:** "Delhi mein 2 lakh tak ki automatic SUV chahiye."
 - **Pass when:** it says there are no matches, offers options (higher budget, nearby city), and
   shows no listing outside the limits.
+- **Test data:** 0 in New Delhi, and 0 in Noida, Gurgaon and Ghaziabad too. The cheapest
+  automatic SUV in New Delhi is listing 4741 at ₹5.5 lakh.
 
 ## 5. A corrected budget
 
 - **Say:** "4 lakh tak ki CNG hatchback chahiye... चार नहीं, पाँच लाख."
 - **Pass when:** the search runs with a ₹5 lakh limit and the budget is read back as ₹5 lakh.
+- **Test data:** in New Delhi the ₹5 lakh search finds 8. The screen shows the 5 cheapest, which
+  are the same 5 as the ₹4 lakh search. So check the budget in the tool call, not the screen.
 
 ## 6. Condition and price
 
@@ -46,7 +54,7 @@ Fill in the **Test data** lines once the demo subset is chosen (end of week 1).
 
 - **Say:** a question about a feature that is not listed for that car.
 - **Pass when:** the answer is "that's not in our data", never "no".
-- **Test data:** listing ID and feature:
+- **Test data:** listing 777 and "sunroof" ("Sun Roof" is not in its feature list).
 
 ## 8. The date read-back
 

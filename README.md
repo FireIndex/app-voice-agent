@@ -54,8 +54,9 @@ shortlist and saves a demo visit request.
 
 ## Data
 
-Sample listings come from a public Kaggle dataset, used only as sample data. See
-[data/README.md](data/README.md) for the download, the licence notes and the cleaning steps.
+Sample listings come from the [Used Cars Dataset](https://www.kaggle.com/datasets/sukritchatterjee/used-cars-dataset-cardekho)
+on Kaggle. The dataset is for academic and research use only, so this demo is non-commercial.
+See [data/README.md](data/README.md) for the download, the terms of use and the cleaning steps.
 The app uses placeholder images and its own brand name.
 
 ## Results

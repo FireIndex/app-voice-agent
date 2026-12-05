@@ -1,0 +1,166 @@
+# Every feature name in the data. Use it to write feature synonyms (week 2).
+Accessory Power Outlet
+Active Noise Cancellation
+Adjustable Head Lights
+Adjustable Headrest
+Adjustable Seats
+Adjustable Steering
+Air Conditioner
+Air Quality Control
+Alloy Wheels
+Anti Lock Braking System
+Anti Pinch Power Windows
+Anti Theft Alarm
+Anti Theft Device
+Audio System Remote Control
+Automatic Driving Lights
+Automatic Head Lamps
+Battery Saver
+Blind Spot Monitor
+Bluetooth
+Brake Assist
+Cassette Player
+Cd Changer
+Cd Player
+Centeral Locking
+Centrally Mounted Fuel Tank
+Child Safety Locks
+Chrome Garnish
+Chrome Grille
+Cigarette Lighter
+Clutch Lock
+Cornering Foglamps
+Cornering Headlamps
+Crash Sensor
+Cruise Control
+Cup Holders Front
+Cup Holders Rear
+Day Night Rear View Mirror
+Digital Clock
+Digital Odometer
+Door Ajar Warning
+Drive Modes
+Driver Air Bag
+Driving Experience Control Eco
+Dual Tone Body Colour
+Dual Tone Dashboard
+Dvd Player
+Ebd
+Electric Folding Rear View Mirror
+Electronic Multi Tripmeter
+Eletronic Stability Control
+Engine Check Warning
+Engine Immobilizer
+Engine Start Stop Button
+Fabric Upholstery
+Find My Car Location
+Fog Lights Front
+Fog Lights Rear
+Follow Me Home Headlamps
+Front Impact Beams
+Gear Shift Indicator
+Geo Fence Alert
+Glove Box Cooling
+Glove Compartment
+Halogen Headlamps
+Hands Free Tailgate
+Headlamp Washers
+Heads Up Display
+Heated Wing Mirror
+Heater
+Height Adjustable Driver Seat
+Height Adjustable Front Seat Belts
+Hill Assist
+Hill Descent Control
+Impact Sensing Auto Door Lock
+Integrated Antenna
+Integrated2Din Audio
+Isofix Child Seat Mounts
+Keyless Entry
+Knee Airbags
+LEDDRLs
+LEDFog Lamps
+LEDHeadlights
+LEDTaillights
+Lane Change Indicator
+Lane Watch Camera
+Leather Seats
+Leather Steering Wheel
+Leather Wrap Gear Shift Selector
+Low Fuel Warning Light
+Luggage Hook And Net
+Manually Adjustable Exterior Rear View Mirror
+Moon Roof
+Multifunction Steering Wheel
+Navigation System
+No Of Airbags
+Number Of Speaker
+Outside Rear View Mirror Turn Indicators
+Outside Temperature Display
+Passenger Air Bag
+Passenger Side Rear View Mirror
+Power Adjustable Exterior Rear View Mirror
+Power Antenna
+Power Boot
+Power Door Locks
+Power Folding3rd Row Seat
+Power Steering
+Power Windows Front
+Power Windows Rear
+Pretensioners And Force Limiter Seatbelts
+Projector Headlamps
+Radio
+Rain Sensing Wiper
+Real Time Vehicle Tracking
+Rear ACVents
+Rear Camera
+Rear Folding Table
+Rear Reading Lamp
+Rear Seat Belts
+Rear Seat Centre Arm Rest
+Rear Seat Headrest
+Rear Spoiler
+Rear Window Defogger
+Rear Window Washer
+Rear Window Wiper
+Remote Climate Control
+Remote Engine Start Stop
+Remote Fuel Lid Opener
+Remote Horn Light Control
+Remote Trunk Opener
+Removable Convertible Top
+Roof Carrier
+Roof Rail
+Seat Belt Warning
+Seat Lumbar Support
+Side Air Bag Front
+Side Air Bag Rear
+Side Impact Beams
+Side Stepper
+Smart Access Card Entry
+Smart Key Band
+Smoke Headlamps
+Sos Emergency Assistance
+Speakers Front
+Speakers Rear
+Speed Alert
+Speed Sensing Auto Door Lock
+Steering Mounted Tripmeter
+Steering Wheel Gearshift Paddles
+Sun Roof
+Tachometer
+Tailgate Ajar
+Tinted Glass
+Touch Screen
+Touch Screen Size
+Traction Control
+Trunk Light
+Tyre Pressure Monitor
+Usb Auxiliary Input
+Vanity Mirror
+Vehicle Stability Control System
+Ventilated Seats
+View360Camera
+Voice Control
+Wheel Covers
+Xenon Headlamps

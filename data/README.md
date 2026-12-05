@@ -1,40 +1,114 @@
 # Data
 
-All listing data comes from one Kaggle dataset. Scripts build every table from it; nothing is
-edited by hand, so the whole database can be rebuilt at any time.
+All listing data comes from one Kaggle dataset. Two scripts build every table from it.
+Nothing is edited by hand, so the database can be rebuilt at any time.
 
-## 1. Download
+## Files in `data/raw/` (not committed)
 
-- Dataset: [Used Cars Dataset on Kaggle](https://www.kaggle.com/datasets/sukritchatterjee/used-cars-dataset-cardekho)
-  (about 38,000 listings, March 2023)
-- Put the CSV in `data/raw/`. That folder is in `.gitignore`: the CSV is never committed.
-- Do not download or use the dataset's images. The app uses placeholders.
+Download from the [Used Cars Dataset on Kaggle](https://www.kaggle.com/datasets/sukritchatterjee/used-cars-dataset-cardekho).
+Never use the dataset's images: the app uses placeholders.
 
-## 2. Licence notes (fill in before using the data)
+| File | Used? |
+| --- | --- |
+| `cars_details_merges.csv` | **Yes.** The source for everything: 37,814 listings, 140 columns |
+| `cars_data_clean.csv` | No. The dataset author's own cleaned copy, all in lowercase. We do our own cleaning |
+| `feature_dictionary.csv` | No. Column descriptions. Some are wrong: `dvn` is the car's full name |
 
-- Licence shown on the Kaggle page:
-- Attribution it asks for:
-- Is redistribution allowed? (decides whether a cleaned subset may go in the repo later):
+## Build the database
 
-The app never shows the source site's name or branding, and calls prices "listed prices" from
-"2023 sample listings".
+```bash
+uv run python data/load_raw.py       # Step 1: CSV -> raw_listings (unchanged, ~10 s)
+uv run python data/build_tables.py   # Step 2: raw_listings -> variants + listings (~8 s)
+```
 
-## 3. Pipeline (week 1)
+Both scripts are safe to run again. Step 2 prints the demo checks at the end.
 
-| Step | Output | Notes |
+## Tables
+
+| Table | Rows | What it holds |
 | --- | --- | --- |
-| Explore in Pandas | notes in this file | Row count, empty columns, duplicates, odd prices or km |
-| Load the CSV unchanged | `raw_listings` table | Never edited, so you can always rebuild |
-| Cleaning script | `variants` table | One row per variant: specs plus the five feature lists as JSON |
-| Cleaning script | `listings` table | One row per listing, linked to its variant |
-| Pick the demo subset | 3-4 cities, a few hundred listings | "CNG hatchback under Rs 4 lakh in Lucknow" gives several matches; another search gives 1; one gives none |
-| Feature synonyms | small list | "AC" = "air conditioner", plus spelling fixes |
+| `raw_listings` | 37,814 | The CSV as it is (all text), plus `raw_row`, the row number |
+| `variants` | 4,548 | One row per variant: specs, the five feature lists and `all_features` |
+| `listings` | 37,624 | One row per car for sale. `listing_id` is the raw row number |
 
-## 4. Exploration notes
+Every column is explained in [schema.sql](schema.sql).
 
-- Rows:
-- Columns:
-- Empty or mostly empty columns:
-- Duplicates:
-- Odd prices or km:
-- Cities with the most listings:
+**Checking a feature ("AC hai?").** `all_features` is a list of names, so the check is one line:
+
+```sql
+SELECT all_features ? 'Air Conditioner' AS has_ac
+FROM listings JOIN variants USING (variant_id)
+WHERE listing_id = 777;
+```
+
+In Python it is `"Air Conditioner" in variant["all_features"]`. All 165 names are in
+[feature_names.txt](feature_names.txt). 96 variants have no features listed: for them the answer
+is always "that's not in our data".
+
+## Cleaning rules (in `build_tables.py`)
+
+- Dropped 135 duplicates: same car, city, year, km, price and colour. The first one is kept.
+- Dropped 24 listings priced under ₹50,000 or over ₹2 crore (one is ₹55 crore, a typo).
+- Dropped 15 listings with more than 5 lakh km.
+- Dropped 19 listings with no body type.
+- Every number has one unit, written in the column name (`power_bhp`, `top_speed_kmph`, ...).
+  The raw data mixes spellings such as "kmph", "km/hr" and "km/h"; only the number is kept.
+- Power in PS is changed to bhp, and torque in kgm to Nm.
+- Mileage is a number plus `mileage_unit`: km/kg for CNG cars (even where the raw data says
+  "kmpl"), kmpl for the rest. Electric cars have no mileage.
+- Boot space uses the first number ("385/1405" becomes 385). A 0 counts as missing.
+- 0 to 100 km/h in more than 30 seconds is a data mistake, so it is left empty.
+- A variant's specs come from its first listing. They are the same in all its listings for 99.8%
+  of variants.
+- 81 variant names were spelled with the words in a different order ("CNG LXI" and "LXI CNG").
+  They now use the spelling most listings use.
+- 20 variants had the same name, specs and features as another one, so they were merged into it.
+  Variants with the same name but different specs or features stay apart: they are usually
+  different model years. For example, there are four "Maruti Wagon R LXI CNG" variants
+  (2010 to 2023) with different mileage and feature lists.
+
+## Known limits
+
+- Different trims of one model often share the same specs and feature list in the raw data:
+  316 groups, 714 variants. Examples are Wagon R LX and LXI, or Audi A3 Premium Plus and
+  Technology. In real life the higher trim usually has more features. These variants are kept
+  apart, because the name is what the seller listed. When the assistant compares such trims, it
+  must say "our data shows the same features", never "they are the same".
+
+## Demo subset (`listings.in_demo`)
+
+500 listings from Delhi NCR: New Delhi 200 (the demo city), and Noida, Gurgaon and Ghaziabad
+100 each (the "nearby cities"). Only 3% of Delhi listings are CNG, but the demo story searches for
+a CNG car, so 1 in 6 demo listings is a CNG car. The pick is random but stays the same on every
+run. To change it, edit `DEMO_CITIES` and `CNG_ONE_IN` in `build_tables.py`.
+
+| Search in the demo subset | Found |
+| --- | --- |
+| CNG hatchback in New Delhi, up to ₹4 lakh, under 70,000 km (demo story) | 5: listings 777, 561, 24, 848, 828 |
+| The same search in the nearby cities | 4: Noida 807 and 107, Gurgaon 425, Ghaziabad 243 |
+| CNG sedan in New Delhi | 1: listing 335 |
+| Automatic SUV in New Delhi, up to ₹2 lakh | 0 (none in the nearby cities either) |
+
+**City names.** The data says "New Delhi" for all of Delhi and "Gurgaon" for Gurugram. Users will
+say "Delhi" and "Gurugram", so the search tool must understand both names (week 2).
+
+## Terms of use
+
+The Kaggle page says: "This data is meant for academic and research purposes and should not be
+used for commercial purposes."
+
+What this means for us:
+
+- This is a non-commercial portfolio demo, so using the data is fine. Never sell it or use it in
+  a paid product.
+- Do not commit the CSV files or the built tables to GitHub. People download the data from Kaggle.
+- Credit the dataset in the main README, with a link to its Kaggle page.
+
+## Exploration notes
+
+- 37,814 rows, 140 columns, 617 cities, 46 carmakers.
+- Body type: 15,054 hatchbacks, 10,543 sedans, 9,818 SUVs. Fuel: 21,773 petrol, 14,630 diesel,
+  1,076 CNG. 85% of sellers are dealers.
+- Mostly empty columns: ground clearance (94% empty), compression ratio (73%), bore and stroke (67%).
+- Odd values: prices from ₹11,963 to ₹55 crore, km up to 63 lakh, make years from 1983 to 2023.
+- Messy spellings in feature names, for example "Centeral Locking". Fix them with synonyms in week 2.
