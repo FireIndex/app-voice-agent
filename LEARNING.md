@@ -35,7 +35,16 @@ I updated the system prompt. The bot now replies in the user's language (Hindi, 
 Hinglish), or in the language the user asks for. I also added rules for a polite tone.
 
 **What I broke on purpose, and how I fixed it:**
-I’m running the model under high demand, so LangChain retries the request up to 6 times if it encounters a 500 error or another issue. With each retry, it also increases the timeout. Eventually, I get a successful response in around 24 seconds. This allows me to use the model without having to upgrade to a paid plan.
+I did not break the code itself. I watched what it does when the model is under high demand
+and Google sends back an error such as 500 or 503:
+
+- LangChain tries the request again. `max_retries` is the total number of tries, including the
+  first one. LangChain's default is 6. In `chat.py` it is 2, so an error shows up fast.
+- Only some errors are tried again: 408, 429, 500, 502, 503 and 504.
+- The timeout does not grow: each try gets up to 30 seconds (`timeout=30`). What grows is the
+  wait between tries: about 1 s, then 2 s, then 4 s (exponential backoff).
+- Under high demand, the reply still came after about 24 seconds. So the free plan works, it
+  is just slow at busy times, and I do not need a paid plan.
 
 ---
 

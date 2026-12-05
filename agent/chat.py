@@ -30,7 +30,7 @@ Maintain a polite, neutral, respectful, and conversational tone. Never use abusi
 llm = ChatGoogleGenerativeAI(
     model=MODEL,
     thinking_level="low",  # less hidden "thinking" before the reply = faster answers
-    max_retries=2,  # LangChain's default is 6 silent retries; fail fast instead
+    max_retries=2,  # total tries, the first one included; the default 6 makes errors slow
     timeout=30,  # seconds per attempt
 )
 
