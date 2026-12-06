@@ -1,0 +1,375 @@
+# Every model in the data. search_listings takes only these.
+Ambassador
+Ashok Leyland Stile
+Audi A3
+Audi A3 cabriolet
+Audi A4
+Audi A5
+Audi A6
+Audi A7
+Audi A8
+Audi A8 2010-2013
+Audi Q2
+Audi Q3
+Audi Q5
+Audi Q7
+Audi Q8
+Audi RS5
+Audi S5
+Audi TT
+BMW 1 Series
+BMW 2 Series
+BMW 3 Series
+BMW 3 Series GT
+BMW 3 Series Gran Limousine
+BMW 5 Series
+BMW 6 Series
+BMW 7 Series
+BMW M Series
+BMW M2
+BMW X1
+BMW X3
+BMW X4
+BMW X5
+BMW X6
+BMW X7
+BMW Z4
+Bajaj RE60
+Bentley Continental
+Chevrolet Aveo
+Chevrolet Aveo U-VA
+Chevrolet Beat
+Chevrolet Captiva
+Chevrolet Cruze
+Chevrolet Enjoy
+Chevrolet Forester
+Chevrolet Optra
+Chevrolet Sail
+Chevrolet Sail Hatchback
+Chevrolet Spark
+Chevrolet Tavera
+Chevrolet Trailblazer
+Citroen C3
+Citroen C5 Aircross
+DC Avanti
+Datsun GO
+Datsun GO Plus
+Datsun RediGO
+Fiat Adventure
+Fiat Avventura
+Fiat Avventura Urban Cross
+Fiat Grande Punto
+Fiat Linea
+Fiat Linea Classic
+Fiat Palio
+Fiat Palio NV
+Fiat Punto
+Fiat Punto Abarth
+Fiat Punto EVO
+Fiat Punto Pure
+Force Gurkha
+Force One
+Force Trax Cruiser
+Ford Aspire
+Ford Classic
+Ford Ecosport
+Ford Endeavour
+Ford Fiesta
+Ford Figo
+Ford Freestyle
+Ford Fusion
+Ford Ikon
+Ford Mustang
+Honda Accord
+Honda Amaze
+Honda BR-V
+Honda Brio
+Honda CR-V
+Honda City
+Honda Civic
+Honda Jazz
+Honda Mobilio
+Honda WR-V
+Hummer H3
+Hyundai Accent
+Hyundai Alcazar
+Hyundai Aura
+Hyundai Creta
+Hyundai EON
+Hyundai Elantra
+Hyundai Elite i20 2018
+Hyundai Getz
+Hyundai Grand i10
+Hyundai Grand i10 Nios
+Hyundai Kona
+Hyundai Santa Fe
+Hyundai Santro
+Hyundai Santro Xing
+Hyundai Sonata
+Hyundai Tucson
+Hyundai Venue
+Hyundai Verna
+Hyundai Xcent
+Hyundai Xcent Prime
+Hyundai i10
+Hyundai i20
+Hyundai i20 Active
+Hyundai i20 N Line
+ICML Extreme
+ICML Rhino Rx
+Isuzu D-Max
+Isuzu MU 7
+Isuzu MU-X
+Jaguar F-Pace
+Jaguar F-TYPE
+Jaguar XE
+Jaguar XF
+Jaguar XJ
+Jeep Compass
+Jeep Compass Trailhawk
+Jeep Grand Cherokee
+Jeep Meridian
+Jeep Wrangler
+Kia Carens
+Kia Carnival
+Kia Seltos
+Kia Sonet
+Land Rover Defender
+Land Rover Discovery
+Land Rover Discovery 4
+Land Rover Discovery Sport
+Land Rover Freelander 2
+Land Rover Range Rover
+Land Rover Range Rover Evoque
+Land Rover Range Rover Sport
+Land Rover Range Rover Velar
+Lexus ES
+Lexus LX
+Lexus NX
+MG Astor
+MG Gloster
+MG Hector
+MG Hector Plus
+MG ZS EV
+Mahindra Alturas G4
+Mahindra Armada
+Mahindra BOLERO PIK UP Extra Strong
+Mahindra Bolero
+Mahindra Bolero Camper
+Mahindra Bolero Maxi Truck Plus
+Mahindra Bolero Neo
+Mahindra Bolero Pik Up Extra Long
+Mahindra Bolero Power Plus
+Mahindra E Verito
+Mahindra Jeep
+Mahindra KUV 100
+Mahindra KUV 100 NXT
+Mahindra Logan
+Mahindra Marazzo
+Mahindra NuvoSport
+Mahindra Quanto
+Mahindra Renault Logan
+Mahindra Scorpio
+Mahindra Scorpio Classic
+Mahindra Scorpio N
+Mahindra Ssangyong Rexton
+Mahindra Supro
+Mahindra TUV 300
+Mahindra TUV 300 Plus
+Mahindra Thar
+Mahindra Verito
+Mahindra Verito Vibe
+Mahindra Willys
+Mahindra XUV300
+Mahindra XUV500
+Mahindra XUV700
+Mahindra Xylo
+Mahindra e2o
+Mahindra e2o Plus
+Maruti 1000
+Maruti 800
+Maruti A-Star
+Maruti Alto
+Maruti Alto 2021
+Maruti Alto 800
+Maruti Alto K10
+Maruti Baleno
+Maruti Baleno RS
+Maruti Brezza
+Maruti Celerio
+Maruti Celerio Tour 2018-2021
+Maruti Celerio X
+Maruti Ciaz
+Maruti Ciaz S
+Maruti Eeco
+Maruti Ertiga
+Maruti Ertiga Tour
+Maruti Esteem
+Maruti Estilo
+Maruti Grand Vitara
+Maruti Gypsy
+Maruti Ignis
+Maruti Kizashi
+Maruti Omni
+Maruti Ritz
+Maruti S-Presso
+Maruti SX4
+Maruti SX4 S Cross
+Maruti Super Carry
+Maruti Swift
+Maruti Swift Dzire
+Maruti Swift Dzire Tour
+Maruti Versa
+Maruti Vitara Brezza
+Maruti Wagon R
+Maruti Wagon R Stingray
+Maruti XL6
+Maruti Zen
+Maruti Zen Estilo
+Maserati Ghibli
+Mercedes-Benz A Class
+Mercedes-Benz A-Class Limousine
+Mercedes-Benz AMG A 35
+Mercedes-Benz AMG GLA 35
+Mercedes-Benz AMG GLE 53
+Mercedes-Benz B Class
+Mercedes-Benz C-Class
+Mercedes-Benz CLA
+Mercedes-Benz CLS-Class
+Mercedes-Benz E-Class
+Mercedes-Benz E-Class All-Terrain
+Mercedes-Benz EQC
+Mercedes-Benz G
+Mercedes-Benz GL-Class
+Mercedes-Benz GLA
+Mercedes-Benz GLA Class
+Mercedes-Benz GLC
+Mercedes-Benz GLC Coupe
+Mercedes-Benz GLE
+Mercedes-Benz GLS
+Mercedes-Benz M-Class
+Mercedes-Benz R-Class
+Mercedes-Benz S-Class
+Mercedes-Benz SL-Class
+Mercedes-Benz SLC
+Mercedes-Benz SLK-Class
+Mercedes-Benz V-Class
+Mini 3 DOOR
+Mini 5 DOOR
+Mini Cooper
+Mini Cooper Convertible
+Mini Cooper Countryman
+Mini Cooper SE
+Mitsubishi Cedia
+Mitsubishi Lancer
+Mitsubishi Montero
+Mitsubishi Outlander
+Mitsubishi Pajero
+Nissan Evalia
+Nissan Kicks
+Nissan Magnite
+Nissan Micra
+Nissan Micra Active
+Nissan Sunny
+Nissan Teana
+Nissan Terrano
+Nissan X-Trail
+OpelCorsa
+Porsche 718
+Porsche Cayenne
+Porsche Macan
+Porsche Panamera
+Premier Rio
+Renault Captur
+Renault Duster
+Renault Fluence
+Renault KWID
+Renault Kiger
+Renault Koleos
+Renault Lodgy
+Renault Pulse
+Renault Scala
+Renault Triber
+Skoda Fabia
+Skoda Karoq
+Skoda Kodiaq
+Skoda Kushaq
+Skoda New Laura
+Skoda Octavia
+Skoda Rapid
+Skoda Slavia
+Skoda Superb
+Skoda Yeti
+Tata Altroz
+Tata Aria
+Tata Bolt
+Tata Harrier
+Tata Hexa
+Tata Indica
+Tata Indica Xeta
+Tata Indica eV2
+Tata Indigo
+Tata Indigo Marina
+Tata Manza
+Tata Nano
+Tata New Safari
+Tata Nexon
+Tata Nexon EV Max
+Tata Nexon EV Prime
+Tata Punch
+Tata Safari Storme
+Tata Sumo
+Tata Sumo Victa
+Tata Tiago
+Tata Tiago NRG
+Tata Tigor
+Tata Tigor EV
+Tata Venture
+Tata Winger
+Tata Xenon XT
+Tata Yodha Pickup
+Tata Zest
+Toyota Camry
+Toyota Corolla
+Toyota Corolla Altis
+Toyota Etios
+Toyota Etios 2014-2016
+Toyota Etios Cross
+Toyota Etios Liva
+Toyota Fortuner
+Toyota Fortuner Legender
+Toyota Glanza
+Toyota Hilux
+Toyota Innova
+Toyota Innova Crysta
+Toyota Land Cruiser
+Toyota Platinum Etios
+Toyota Prius
+Toyota Qualis
+Toyota Urban cruiser
+Toyota Vellfire
+Toyota Yaris
+Toyota prado
+Volkswagen Ameo
+Volkswagen CrossPolo
+Volkswagen GTI
+Volkswagen Jetta
+Volkswagen Passat
+Volkswagen Polo
+Volkswagen T-Roc
+Volkswagen Taigun
+Volkswagen Tiguan
+Volkswagen Touareg
+Volkswagen Vento
+Volkswagen Virtus
+Volvo S 80
+Volvo S60
+Volvo S60 Cross Country
+Volvo S90
+Volvo V40
+Volvo V40 Cross Country
+Volvo V90 Cross Country
+Volvo XC 90
+Volvo XC40
+Volvo XC60
+Volvo XC90

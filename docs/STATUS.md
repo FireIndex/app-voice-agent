@@ -74,8 +74,8 @@ agent that calls it. Next is Level 4: the web app, `update_ui` and `request_visi
 - Level 3, the agent: `agent/tools.py` (the four tools call the API over HTTP, `API_URL` in
   `.env`, default `http://127.0.0.1:8000`) and `agent/graph.py` (LangGraph: an `llm` node and a
   `tools` node; run with `uv run python -m agent.graph` while the API runs). `check_feature` got
-  its endpoint, `GET /listings/{id}/features`; `FeatureName` (the 165 names as a type) is used by
-  the endpoint and the tool schema. Added `langgraph`.
+  its endpoint, `GET /listings/{id}/features`; `FeatureName` (the 165 names as a type, now in
+  `api/names.py`) is used by the endpoint and the tool schemas. Added `langgraph`.
 - Tested 6 Dec by typing (gpt-6-luna, effort "medium"): the demo search gave 777, 561, 24, 848,
   828; "pehli wali" was 777; sunroof was "not in our data"; "doosri aur teesri" compared 561 and
   24; no city made it ask; "चार नहीं, पाँच लाख" searched again with 500000; no match offered a
@@ -84,6 +84,14 @@ agent that calls it. Next is Level 4: the web app, `update_ui` and `request_visi
 - Decided 6 Dec: the reply is one text, Devanagari with English car words and numbers, both
   spoken and shown on screen. English messages get English replies.
 - `LEARNING.md` has the Level 3 answers, with the agent loop.
+- Three more search limits (the user's request, 6 Dec): `carmaker` ("sirf Audi"), `model`
+  ("Swift" is `Maruti Swift`) and `features` ("ABS aur sunroof wali"). Each takes only names
+  from our data: `api/names.py` reads `data/feature_names.txt`, `carmaker_names.txt` (42) and
+  `model_names.txt` (374), which `data/build_tables.py` now writes. `features` is a WHERE
+  condition (`all_features ?& :features`), so every car found has all of them, never only some
+  of the 5 shown. 26 checks in `evals/test_api.py` pass. Tested typed: "Delhi mein ABS aur
+  sunroof wali car" found 36 (cheapest 35266, Honda City, ₹3.47 lakh); "only audi car!" asked
+  for the city; "Noida mein Swift, 5 lakh tak" found 4.
 - Folders: test files and their output live in `evals/` (`feature_words.txt`, `tts_samples/`);
   `data/` holds only what the app reads; `notes/` holds private notes and saved chats.
 - This session's chat is saved in `notes/chats/2026-12-06-ea4abcf0.md`.

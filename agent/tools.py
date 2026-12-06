@@ -11,7 +11,7 @@ import httpx
 from dotenv import load_dotenv
 from langchain_core.tools import tool
 
-from api.check_feature import FeatureName
+from api.names import FeatureName
 from api.search_listings import SearchFilters
 
 load_dotenv()  # puts API_URL into os.environ, if .env has it

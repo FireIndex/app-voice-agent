@@ -1,0 +1,43 @@
+# Every carmaker in the data. search_listings takes only these.
+Ashok Leyland
+Audi
+BMW
+Bajaj
+Bentley
+Chevrolet
+Citroen
+DC
+Datsun
+Fiat
+Force
+Ford
+Hindustan Motors
+Honda
+Hummer
+Hyundai
+ICML
+Isuzu
+Jaguar
+Jeep
+Kia
+Land Rover
+Lexus
+MG
+Mahindra
+Mahindra Renault
+Mahindra Ssangyong
+Maruti
+Maserati
+Mercedes-Benz
+Mini
+Mitsubishi
+Nissan
+Opel
+Porsche
+Premier
+Renault
+Skoda
+Tata
+Toyota
+Volkswagen
+Volvo

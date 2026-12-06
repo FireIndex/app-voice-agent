@@ -8,9 +8,10 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query
 
-from api.check_feature import FeatureName, check_feature
+from api.check_feature import check_feature
 from api.compare_listings import Comparison, compare_listings
 from api.get_listing import ListingDetail, get_listing
+from api.names import FeatureName
 from api.search_listings import SearchFilters, SearchResult, search_listings
 
 app = FastAPI(

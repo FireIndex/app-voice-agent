@@ -21,7 +21,9 @@ uv run python data/load_raw.py       # Step 1: CSV -> raw_listings (unchanged, ~
 uv run python data/build_tables.py   # Step 2: raw_listings -> variants + listings (~8 s)
 ```
 
-Both scripts are safe to run again. Step 2 prints the demo checks at the end.
+Both scripts are safe to run again. Step 2 prints the demo checks at the end. It also writes
+the name lists the API accepts: `feature_names.txt` (165), `carmaker_names.txt` (42) and
+`model_names.txt` (374), so commit them again after a rebuild that changes a name.
 
 ## Tables
 

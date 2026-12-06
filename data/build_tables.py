@@ -6,7 +6,8 @@ Run from the repo root:   uv run python data/build_tables.py
 It reads raw_listings and creates two tables (see data/schema.sql):
   variants: one row per car variant, with its specs and feature lists
   listings: one row per car for sale, linked to its variant
-It also marks the demo subset (listings.in_demo) and writes data/feature_names.txt.
+It also marks the demo subset (listings.in_demo) and writes the name lists that the API checks
+values against: data/feature_names.txt, carmaker_names.txt and model_names.txt.
 Running it again drops and rebuilds both tables.
 """
 
@@ -245,11 +246,29 @@ def save(engine, variants: pd.DataFrame, listings: pd.DataFrame) -> None:
         listings.to_sql("listings", conn, if_exists="append", index=False)
 
 
-def write_feature_names(variants: pd.DataFrame) -> None:
-    names = sorted(set().union(*variants["all_features"]))
-    header = "# Every feature name in the data. api/check_feature.py picks from this list.\n"
-    (DATA_DIR / "feature_names.txt").write_text(header + "\n".join(names) + "\n", encoding="utf-8")
-    print(f"Wrote {len(names)} feature names to data/feature_names.txt")
+def write_names(file_name: str, names: set[str], comment: str) -> None:
+    """One name per line, sorted, after a # comment. api/names.py reads these files."""
+    content = f"# {comment}\n" + "\n".join(sorted(names)) + "\n"
+    (DATA_DIR / file_name).write_text(content, encoding="utf-8")
+    print(f"Wrote {len(names)} names to data/{file_name}")
+
+
+def write_name_lists(variants: pd.DataFrame) -> None:
+    write_names(
+        "feature_names.txt",
+        set().union(*variants["all_features"]),
+        "Every feature name in the data. api/check_feature.py picks from this list.",
+    )
+    write_names(
+        "carmaker_names.txt",
+        set(variants["carmaker"]),
+        "Every carmaker in the data. search_listings takes only these.",
+    )
+    write_names(
+        "model_names.txt",
+        set(variants["model"]),
+        "Every model in the data. search_listings takes only these.",
+    )
 
 
 def print_demo_checks(engine) -> None:
@@ -288,7 +307,7 @@ def main() -> None:
         f"Saved {len(variants):,} variants and {len(listings):,} listings "
         f"({listings['in_demo'].sum()} in the demo subset)."
     )
-    write_feature_names(variants)
+    write_name_lists(variants)
     print_demo_checks(engine)
 
 

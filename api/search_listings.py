@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
 from api.db import engine
+from api.names import CarmakerName, FeatureName, ModelName
 
 MAX_RESULTS = 5  # the screen shows up to 5 listings (FR-7)
 
@@ -79,6 +80,31 @@ class SearchFilters(BaseModel):
     max_owners: int | None = Field(
         default=None, ge=1, description="The most owners allowed. 1 means first owner only."
     )
+    carmaker: list[CarmakerName] | None = Field(
+        default=None,
+        min_length=1,
+        description='One or more carmakers, only the ones the user named. "Sirf Audi" is ["Audi"].',
+    )
+    model: list[ModelName] | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "One or more models, only the ones the user named. A model name starts with its "
+            'carmaker: "Swift" is "Maruti Swift". If the words fit several models, send them '
+            'all: "Alto" is "Maruti Alto", "Maruti Alto 800", "Maruti Alto K10" and so on.'
+        ),
+    )
+    # A WHERE condition like the others, so every car found has all of these features
+    features: list[FeatureName] | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "Features every car must have, only the ones the user asked for. Pick the names "
+            'that mean the same thing as the user\'s words: "ABS" is "Anti Lock Braking System", '
+            '"sunroof" is "Sun Roof". Only cars whose feature list in our data has all of '
+            "them are found."
+        ),
+    )
 
 
 # The SQL condition for each limit. The driver fills in each :value safely,
@@ -93,6 +119,9 @@ CONDITIONS = {
     "min_year": "make_year >= :min_year",
     "max_km": "km_driven <= :max_km",
     "max_owners": "owner_count <= :max_owners",  # an unregistered car (0) also passes
+    "carmaker": "carmaker = ANY(:carmaker)",
+    "model": "model = ANY(:model)",
+    "features": "all_features ?& :features",  # ?& means "has every one of these names"
 }
 
 

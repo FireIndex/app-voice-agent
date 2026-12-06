@@ -110,6 +110,35 @@ def test_search_bad_values_are_errors():
         assert response.status_code == 422, bad
 
 
+def test_search_carmaker():
+    result = search({"city": "New Delhi", "carmaker": "Audi"})  # "sirf Audi"
+    assert result["total_found"] == 3
+    assert ids(result) == [11097, 10624, 10509]
+
+
+def test_search_models():
+    alto = ["Maruti Alto", "Maruti Alto 800", "Maruti Alto K10"]
+    result = search({"city": "New Delhi", "model": alto})
+    assert result["total_found"] == 5
+    assert all(car["name"].startswith("Maruti Alto") for car in result["listings"])
+
+
+def test_search_features_every_car_has_them():
+    # "Delhi mein ABS aur sunroof wali car": a WHERE condition, so no car without them is shown
+    wanted = ["Anti Lock Braking System", "Sun Roof"]
+    result = search({"city": "New Delhi", "features": wanted})
+    assert result["total_found"] == 36
+    for listing_id in ids(result):
+        features = client.get(f"/listings/{listing_id}").json()["all_features"]
+        assert all(name in features for name in wanted), listing_id
+
+
+def test_search_unknown_names_are_errors():
+    for bad in [{"carmaker": "Tesla"}, {"model": "Swift"}, {"features": "Jet Engine"}]:
+        response = client.get("/listings", params={"city": "New Delhi"} | bad)
+        assert response.status_code == 422, bad
+
+
 # ---------- get_listing ----------
 
 

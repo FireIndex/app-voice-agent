@@ -15,26 +15,16 @@ import json
 import os
 import sys
 import time
-from pathlib import Path
-from typing import Literal
 
 from dotenv import load_dotenv
 from openai import OpenAI
 from sqlalchemy import Row, text
 
 from api.db import engine
+from api.names import FEATURE_NAMES  # the 165 names in data/feature_names.txt
 
 load_dotenv()  # puts OPENAI_API_KEY and OPENAI_MODEL into os.environ
 
-FEATURE_NAMES_FILE = Path(__file__).parent.parent / "data" / "feature_names.txt"
-# The 165 names in data/feature_names.txt (its first line is a # comment)
-FEATURE_NAMES = [
-    line
-    for line in FEATURE_NAMES_FILE.read_text(encoding="utf-8").splitlines()
-    if line and not line.startswith("#")
-]
-# A type that allows only these names: the API and the agent's tool schema use it
-FeatureName = Literal[*FEATURE_NAMES]
 NOT_IN_DATA = "not in our data"
 
 # The names are in the prompt (to help the LLM choose) and in the schema (so it cannot make one up)
