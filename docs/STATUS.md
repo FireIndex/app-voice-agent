@@ -53,8 +53,6 @@ Updated 6 Dec 2026. Update this file at the end of every work session.
 
 ## Next: the user
 
-- [ ] Commit this session's work with `git add -A` first: some files have both staged and
-  unstaged changes.
 - [ ] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`: are "4 लाख",
   "listing 777" and "2.2 लाख" spoken right?
 - [ ] Level 3, without AI: add a new filter (max km or owner) to `search_listings`
