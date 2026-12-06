@@ -98,7 +98,8 @@ run. To change it, edit `DEMO_CITIES` and `CNG_ONE_IN` in `build_tables.py`.
 | Automatic SUV in New Delhi, up to ₹2 lakh | 0 (none in the nearby cities either) |
 
 **City names.** The data says "New Delhi" for all of Delhi and "Gurgaon" for Gurugram. Users will
-say "Delhi" and "Gurugram", so the search tool must understand both names (week 2).
+say "Delhi" and "Gurugram". `search_listings` takes only the four names in the data, and its
+schema tells the agent's LLM that "Delhi" means New Delhi and "Gurugram" means Gurgaon.
 
 ## Terms of use
 

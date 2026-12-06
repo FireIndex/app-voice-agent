@@ -1,0 +1,166 @@
+"""Checks for the Level 3 API tools, on the demo subset.
+
+Run from the repo root:   uv run pytest evals/test_api.py   (the database must be running)
+The expected listings come from evals/core/core_checks.md and data/README.md.
+"""
+
+from fastapi.testclient import TestClient
+
+from api.main import app
+
+client = TestClient(app)  # calls the endpoints directly, no server needed
+
+DEMO_SEARCH = {"city": "New Delhi", "fuel": "CNG", "body_type": "Hatchback", "max_price": 400000}
+
+
+def search(params: dict) -> dict:
+    response = client.get("/listings", params=params)
+    assert response.status_code == 200, response.json()
+    return response.json()
+
+
+def ids(result: dict) -> list[int]:
+    return [car["listing_id"] for car in result["listings"]]
+
+
+# ---------- search_listings ----------
+
+
+def test_search_demo_story():
+    result = search(DEMO_SEARCH | {"max_km": 70000})  # core check 1
+    assert result["total_found"] == 5
+    assert ids(result) == [777, 561, 24, 848, 828]
+
+
+def test_search_cheapest_first_at_most_5():
+    result = search(DEMO_SEARCH)  # the demo story without the km limit
+    assert result["total_found"] == 12
+    assert ids(result) == [131, 259, 777, 167, 885]
+
+
+def test_search_max_owners():
+    result = search(DEMO_SEARCH | {"max_km": 70000, "max_owners": 1})
+    assert ids(result) == [777, 561, 24, 828]  # 848 is a second-owner car
+
+
+def test_search_two_fuels():
+    # "CNG ya petrol" finds every CNG car and every petrol car, and nothing else
+    both = search({"city": "New Delhi", "fuel": ["CNG", "Petrol"]})
+    cng = search({"city": "New Delhi", "fuel": "CNG"})
+    petrol = search({"city": "New Delhi", "fuel": "Petrol"})
+    assert both["total_found"] == cng["total_found"] + petrol["total_found"]
+    assert all(car["fuel"] in ["CNG", "Petrol"] for car in both["listings"])
+
+
+def test_search_two_body_types():
+    both = search({"city": "Noida", "body_type": ["Hatchback", "Sedan"]})
+    hatchback = search({"city": "Noida", "body_type": "Hatchback"})
+    sedan = search({"city": "Noida", "body_type": "Sedan"})
+    assert both["total_found"] == hatchback["total_found"] + sedan["total_found"]
+    assert all(car["body_type"] in ["Hatchback", "Sedan"] for car in both["listings"])
+
+
+def test_search_one_match():
+    result = search({"city": "New Delhi", "fuel": "CNG", "body_type": "Sedan"})
+    assert ids(result) == [335]
+
+
+def test_search_two_cities():
+    # The demo story in New Delhi and Noida: the 5 Delhi cars plus Noida's 807 and 107
+    result = search(DEMO_SEARCH | {"city": ["New Delhi", "Noida"], "max_km": 70000})
+    assert result["total_found"] == 7
+    assert ids(result) == [777, 807, 561, 24, 848]  # cheapest first, both cities mixed
+
+
+def test_search_no_match_anywhere():
+    # Core check 4: no automatic SUV up to 2 lakh, in New Delhi or the nearby cities
+    cities = ["New Delhi", "Noida", "Gurgaon", "Ghaziabad"]
+    params = {"city": cities, "transmission": "Automatic", "body_type": "SUV"}
+    result = search(params | {"max_price": 200000})
+    assert result == {"total_found": 0, "listings": []}
+
+
+def test_search_never_outside_the_limits():
+    limits = {"city": "Noida", "max_price": 500000, "min_year": 2015, "max_km": 80000}
+    result = search(limits | {"max_owners": 1, "transmission": "Manual"})
+    assert result["listings"], "pick limits that find some cars"
+    for car in result["listings"]:
+        assert car["city"] == "Noida"
+        assert car["listed_price"] <= 500000
+        assert car["make_year"] >= 2015
+        assert car["km_driven"] <= 80000
+        assert car["owner_count"] <= 1
+        assert car["transmission"] == "Manual"
+
+
+def test_search_unknown_limit_is_an_error():
+    # "budget" is not a filter: ignoring it would show cars over the user's budget
+    response = client.get("/listings", params={"city": "New Delhi", "budget": 400000})
+    assert response.status_code == 422
+
+
+def test_search_unknown_city_is_an_error():
+    response = client.get("/listings", params={"city": "Lucknow"})
+    assert response.status_code == 422
+
+
+def test_search_bad_values_are_errors():
+    for bad in [{"max_km": -5}, {"max_owners": 0}, {"fuel": "Kerosene"}, {"max_km": "70,000"}]:
+        response = client.get("/listings", params={"city": "New Delhi"} | bad)
+        assert response.status_code == 422, bad
+
+
+# ---------- get_listing ----------
+
+
+def test_get_listing():
+    car = client.get("/listings/777").json()  # core check 1: "pehli wali"
+    assert car["name"] == "Maruti Alto 800 CNG LXI"
+    assert car["make_year"] == 2014
+    assert car["owner_count"] == 1
+    assert car["mileage_unit"] == "km/kg"
+    assert car["ground_clearance_mm"] is None  # not in our data
+    assert "Air Conditioner" in car["all_features"]
+
+
+def test_get_listing_unknown_id():
+    assert client.get("/listings/99999999").status_code == 404
+
+
+# ---------- compare_listings ----------
+
+
+def compare(listing_ids: list[int]) -> dict:
+    response = client.get("/compare", params={"listing_ids": listing_ids})
+    assert response.status_code == 200, response.json()
+    return response.json()
+
+
+def test_compare_rows_follow_the_id_order():
+    result = compare([561, 777])
+    price = next(row for row in result["rows"] if row["field"] == "listed_price")
+    assert price["values"] == [285000, 220000]
+    assert "Remote Trunk Opener" in result["features_not_in_all"]["777"]
+    assert result["notes"] == []
+
+
+def test_compare_same_features():
+    result = compare([848, 828])  # the same variant
+    assert result["features_not_in_all"] == {"848": [], "828": []}
+    assert "same features" in result["notes"][0]
+
+
+def test_compare_no_feature_list():
+    result = compare([777, 171])  # 171 has no feature list in our data
+    assert result["notes"] == ["Our data has no feature list for listing 171."]
+
+
+def test_compare_needs_2_or_3_ids():
+    assert client.get("/compare", params={"listing_ids": [777]}).status_code == 422
+    four = [777, 561, 24, 848]
+    assert client.get("/compare", params={"listing_ids": four}).status_code == 422
+
+
+def test_compare_unknown_id():
+    response = client.get("/compare", params={"listing_ids": [777, 99999999]})
+    assert response.status_code == 404

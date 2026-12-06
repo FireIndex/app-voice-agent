@@ -4,7 +4,8 @@ Updated 6 Dec 2026. Update this file at the end of every work session.
 
 **Where we are:** all week-1 work and Level 2 are done before week 1 starts (the build runs
 7 Dec 2026 to 17 Jan 2027). The stack is chosen: OpenAI `gpt-6-luna` (LLM), Deepgram
-(speech-to-text), Speechify with Gemini as the backup (text-to-speech). Next is Level 3.
+(speech-to-text), Speechify with Gemini as the backup (text-to-speech). Level 3 has started:
+the three API tools work, with the user's own km and owner filters. Next: the LangGraph agent.
 
 ## Done
 
@@ -47,25 +48,45 @@ Updated 6 Dec 2026. Update this file at the end of every work session.
   TTS, database: all pass), `pyproject.toml`, README, `agent/README.md` and the plan doc match
   this stack.
 
+- Level 3, the API (`api/`, run with `uv run uvicorn api.main:app --reload`, try it at
+  `/docs`): `search_listings` (`GET /listings`), `get_listing` (`GET /listings/{id}`) and
+  `compare_listings` (`GET /compare`). Each tool is a plain function in its own file, and
+  `api/main.py` makes the endpoints. 19 checks in `evals/test_api.py` pass
+  (`uv run pytest evals/test_api.py`). `api/db.py` holds the one database engine, which
+  `check_feature.py` now uses too. Added `fastapi` and `uvicorn`.
+- Decided 6 Dec, Level 3: search covers only the demo subset; `get_listing` and
+  `compare_listings` take any listing ID, like `check_feature`. The city is required and must be
+  one of the four names in the data; the schema tells the LLM "Delhi" means New Delhi and
+  "Gurugram" means Gurgaon. An unknown limit is a 422 error, never ignored (FR-7). Search
+  returns `total_found` and the 5 cheapest (ties by listing ID). Compare gives side-by-side rows,
+  `features_not_in_all` and `notes` ("our data shows the same features", or "no feature list
+  for listing 171").
+- Level 3, the user (without AI): two new limits in `search_listings`, max km and max owners.
+  The demo story (New Delhi, CNG, Hatchback, up to 400000, up to 70,000 km) now gives 777, 561,
+  24, 848, 828; with at most 1 owner, 848 drops out. The Level 3 answers are in `LEARNING.md`.
+- After review: the limits are named `max_km` (must be above 0) and `max_owners` (at least 1),
+  because the LLM reads the name. `city`, `fuel` and `body_type` take one value or more ("CNG
+  ya petrol", "Delhi ya Noida"); the condition is `fuel = ANY(:fuel)`, since an OR without
+  brackets found 21,695 cars from every city. `transmission` stays one value: both values mean
+  no limit. The city list holds only the cities the user named (FR-8). The demo-story check is
+  in `evals/test_api.py`.
 - Folders: test files and their output live in `evals/` (`feature_words.txt`, `tts_samples/`);
   `data/` holds only what the app reads; `notes/` holds private notes and saved chats.
-- This session's chat is saved in `notes/chats/2026-12-05-28ba746b.md`.
+- This session's chat is saved in `notes/chats/2026-12-06-ea4abcf0.md`.
 
 ## Next: the user
 
 - [ ] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`: are "4 लाख",
   "listing 777" and "2.2 लाख" spoken right?
-- [ ] Level 3, without AI: add a new filter (max km or owner) to `search_listings`
 
 ## Next: Claude
 
-- [ ] Level 3: `search_listings` (built from the demo-story SQL), `get_listing` (it also
-  answers spec questions) and `compare_listings` in FastAPI, then the LangGraph agent. The city
-  comes from a fixed list ("Delhi" means New Delhi, "Gurugram" means Gurgaon), because
-  speech-to-text misspells names. In the agent, the LLM picks the feature names itself when it
-  calls `check_feature`, so `pick_features` is no longer needed there. Use the Responses API
-  (`use_responses_api=True`, as in `agent/chat.py`): with Chat Completions, `gpt-6-luna` allows
-  tools only with reasoning effort "none".
+- [ ] Level 3: the LangGraph agent that calls the four tools, and a `check_feature` endpoint.
+  The tool schemas can come from the Pydantic models (`SearchFilters`). In the agent, the LLM
+  picks the feature names itself when it calls `check_feature`, so `pick_features` is no longer
+  needed there. Use the Responses API (`use_responses_api=True`, as in `agent/chat.py`): with
+  Chat Completions, `gpt-6-luna` allows tools only with reasoning effort "none". When the search
+  finds nothing, the agent offers options and never loosens a limit itself (FR-8).
 - [ ] The agent's spoken replies must be Devanagari with English car words, for the TTS. Decide
   in Level 3 whether the screen shows the same text.
 - [ ] Week 4: in LiveKit, build the TTS from `TTS_PROVIDERS` in the same order (LiveKit's

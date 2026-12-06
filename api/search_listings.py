@@ -1,0 +1,140 @@
+"""Level 3: the search_listings tool. It finds cars for sale that meet every limit the user gave.
+
+Rules from the plan:
+- FR-7: every limit becomes a WHERE condition, so a car outside a limit never comes back.
+  Cheapest first, at most 5 listings.
+- FR-8: no match is a normal answer (an empty list). The tool never loosens a limit; the agent
+  says there is no match and offers options ("5 lakh tak, ya Noida mein?").
+Only the demo subset (listings.in_demo) is searched.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+
+from api.db import engine
+
+MAX_RESULTS = 5  # the screen shows up to 5 listings (FR-7)
+
+# The demo cities. A fixed list, because speech-to-text may write "Dilli" or "Gurugram"
+City = Literal["New Delhi", "Noida", "Gurgaon", "Ghaziabad"]
+# Every body type and fuel in our data, so a real request never fails
+BodyType = Literal[
+    "Hatchback",
+    "Sedan",
+    "SUV",
+    "MUV",
+    "Minivans",
+    "Pickup Trucks",
+    "Luxury Vehicles",
+    "Coupe",
+    "Convertibles",
+    "Wagon",
+    "Hybrids",
+]
+Fuel = Literal["Petrol", "Diesel", "CNG", "LPG", "Electric"]
+
+
+class SearchFilters(BaseModel):
+    """The limits the user gave. A limit that is left out (None) is not used.
+
+    The agent's LLM fills these in from the chat, so the descriptions are written for it too.
+    """
+
+    # An unknown limit (a typo, or a filter we do not have yet) is an error, never ignored
+    model_config = ConfigDict(extra="forbid")
+
+    # A list, because the user may say "Delhi ya Noida". Never add a city they did not say (FR-8)
+    city: list[City] = Field(
+        min_length=1,
+        description=(
+            "One or more cities, only the ones the user asked for. "
+            '"Delhi" means New Delhi, and "Gurugram" means Gurgaon.'
+        ),
+    )
+    max_price: int | None = Field(
+        default=None, gt=0, description="The budget in rupees. 4 lakh is 400000."
+    )
+    # A list, because the user may say "hatchback ya sedan" or "CNG ya petrol"
+    body_type: list[BodyType] | None = Field(
+        default=None,
+        min_length=1,
+        description='One or more body types. "Hatchback ya sedan" is ["Hatchback", "Sedan"].',
+    )
+    fuel: list[Fuel] | None = Field(
+        default=None,
+        min_length=1,
+        description='One or more fuels. "CNG ya petrol" is ["CNG", "Petrol"].',
+    )
+    transmission: Literal["Manual", "Automatic"] | None = Field(
+        default=None, description="The gearbox."
+    )
+    min_year: int | None = Field(
+        default=None, description="The oldest make year allowed, for example 2015."
+    )
+    max_km: int | None = Field(
+        default=None, gt=0, description="The most km driven allowed. 70,000 km is 70000."
+    )
+    max_owners: int | None = Field(
+        default=None, ge=1, description="The most owners allowed. 1 means first owner only."
+    )
+
+
+# The SQL condition for each limit. The driver fills in each :value safely,
+# so the user's words can never change the SQL.
+CONDITIONS = {
+    "city": "city = ANY(:city)",
+    "max_price": "listed_price <= :max_price",
+    # "= ANY(list)" means "is one of the list". One condition, so it needs no OR and no brackets
+    "body_type": "body_type = ANY(:body_type)",
+    "fuel": "fuel = ANY(:fuel)",
+    "transmission": "transmission = :transmission",
+    "min_year": "make_year >= :min_year",
+    "max_km": "km_driven <= :max_km",
+    "max_owners": "owner_count <= :max_owners",  # an unregistered car (0) also passes
+}
+
+
+class ListingCard(BaseModel):
+    """One car in the results: what a result card on the screen shows."""
+
+    listing_id: int
+    name: str
+    city: str
+    make_year: int
+    km_driven: int
+    owner_count: int = Field(description="1 = first owner, 2 = second owner, 0 = unregistered")
+    fuel: str
+    transmission: str
+    body_type: str
+    listed_price: int = Field(description="In rupees")
+
+
+class SearchResult(BaseModel):
+    total_found: int = Field(description="How many listings match. At most 5 are listed.")
+    listings: list[ListingCard] = Field(description="Cheapest first. Empty if nothing matches.")
+
+
+def search_listings(filters: SearchFilters) -> SearchResult:
+    """The listings that meet every limit, cheapest first.
+
+    New Delhi, CNG, Hatchback, up to 400000 and 70000 km -> 777, 561, 24, 848, 828.
+    """
+    limits = filters.model_dump(exclude_none=True)  # only the limits the user gave
+    conditions = ["in_demo"] + [CONDITIONS[name] for name in limits]
+    # Safe to join: the conditions are our own fixed text, never the user's words
+    where = " AND ".join(conditions)
+    query = text(
+        "SELECT listing_id, name, city, make_year, km_driven, owner_count, fuel, "
+        "transmission, body_type, listed_price "
+        "FROM listings JOIN variants USING (variant_id) "
+        f"WHERE {where} "
+        "ORDER BY listed_price, listing_id"  # listing_id breaks ties, so the order never changes
+    )
+    with engine.connect() as conn:
+        rows = conn.execute(query, limits).mappings().all()
+
+    # The demo subset has only 500 listings, so we fetch every match and keep the first 5
+    cards = [ListingCard(**row) for row in rows[:MAX_RESULTS]]
+    return SearchResult(total_found=len(rows), listings=cards)

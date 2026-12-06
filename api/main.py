@@ -1,0 +1,42 @@
+"""The FastAPI app: the tools the agent calls, as web endpoints.
+
+Run from the repo root:   uv run uvicorn api.main:app --reload
+Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
+"""
+
+from typing import Annotated
+
+from fastapi import FastAPI, HTTPException, Query
+
+from api.compare_listings import Comparison, compare_listings
+from api.get_listing import ListingDetail, get_listing
+from api.search_listings import SearchFilters, SearchResult, search_listings
+
+app = FastAPI(
+    title="Kaunsi Gaadi? API",
+    description="Demo project. Listings are 2023 samples and are not for sale.",
+)
+
+
+@app.get("/listings")
+def search(filters: Annotated[SearchFilters, Query()]) -> SearchResult:
+    """search_listings: the cheapest 5 listings that meet every limit."""
+    return search_listings(filters)
+
+
+@app.get("/listings/{listing_id}")
+def listing(listing_id: int) -> ListingDetail:
+    """get_listing: one listing with its car's specs and features."""
+    result = get_listing(listing_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="No listing with this ID.")
+    return result
+
+
+@app.get("/compare")
+def compare(listing_ids: Annotated[list[int], Query(min_length=2, max_length=3)]) -> Comparison:
+    """compare_listings: 2 or 3 listings side by side, e.g. ?listing_ids=777&listing_ids=561"""
+    try:
+        return compare_listings(listing_ids)
+    except ValueError as error:  # an ID that does not exist
+        raise HTTPException(status_code=404, detail=str(error))

@@ -108,11 +108,55 @@ filter (for example max km or owner) yourself.
 
 **Concepts:** tool schemas, the agent loop, tool results, Pydantic for structured output
 
-- What does this code do?
-- Why is it written this way?
-- If it breaks, how will I fix it?
-- The change I made without AI:
-- What I broke on purpose, and how I fixed it:
+**What does this code do?**
+It is a FastAPI app with the tools the agent calls. Other parts of the project (the agent now,
+the web app later) get car data through it, without connecting to the database themselves.
+
+- `search_listings` finds the cars that meet every limit the user gave, cheapest first, at most
+  5. Every limit becomes a SQL condition, so a car outside a limit never comes back.
+- `get_listing` gives one listing with its specs and features. An empty spec means "not in our
+  data", and the agent must not guess it.
+- `compare_listings` puts 2 or 3 listings side by side and lists the features only some of them
+  have.
+
+**Why is it written this way?**
+Later the UI and the agent will both talk to the backend through this API. Each tool is a plain
+Python function in its own file, and `main.py` only turns them into endpoints, so a tool can be
+tested without a server.
+
+Pydantic checks every input. A city outside our list, a negative km or an unknown limit gets a
+422 error. An unknown limit must never be ignored, or the user would see cars outside their
+limits.
+
+"CNG ya petrol" is one limit with two values, so it needs OR. But AND runs before OR, like × before
++ in maths. Without brackets, `city = 'New Delhi' AND fuel = 'CNG' OR fuel = 'Petrol'` found
+21,695 cars, most of them in other cities. So `fuel` is a list, and the condition is
+`fuel = ANY(:fuel)`: one condition, with no OR and no brackets to forget.
+
+**If it breaks, how will I fix it?**
+I will check the affected endpoint and the query it runs. The status code tells me where to look:
+
+- 422: the input was wrong. The message names the field.
+- 404: no listing with that ID.
+- 500: a bug in our code. The server log shows the error.
+
+Then I run `uv run pytest evals/test_api.py`. It checks the demo searches against the expected
+listing IDs.
+
+**The change I made without AI:**
+I added two limits to the search: max km driven and max owners. Each one is a field in
+`SearchFilters` and a SQL condition in `CONDITIONS`. Now the demo story search (New Delhi, CNG
+hatchback, up to ₹4 lakh, up to 70,000 km) gives 777, 561, 24, 848, 828. With at most 1 owner,
+848 drops out, because it is a second-owner car.
+
+After a review, my names `km_driven` and `owner_count` became `max_km` and `max_owners`. The LLM
+reads the name, and `km_driven` did not say if it was a maximum. `km_driven` was also the name of
+the car's real km in the results.
+
+**What I broke on purpose, and how I fixed it:**
+I added the filter to `SearchFilters` but not to `CONDITIONS`. A search with that limit then
+failed with a `KeyError` (a 500 error from the API), because the code looks up the SQL condition
+for every limit it gets. I added the condition, and it worked again.
 
 ---
 

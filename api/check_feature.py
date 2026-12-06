@@ -19,9 +19,11 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from openai import OpenAI
-from sqlalchemy import Row, create_engine, text
+from sqlalchemy import Row, text
 
-load_dotenv()  # puts DATABASE_URL, OPENAI_API_KEY and OPENAI_MODEL into os.environ
+from api.db import engine
+
+load_dotenv()  # puts OPENAI_API_KEY and OPENAI_MODEL into os.environ
 
 FEATURE_NAMES_FILE = Path(__file__).parent.parent / "data" / "feature_names.txt"
 # The 165 names in data/feature_names.txt (its first line is a # comment)
@@ -56,7 +58,6 @@ PICK_SCHEMA = {
     "additionalProperties": False,
 }
 
-engine = create_engine(os.environ["DATABASE_URL"])  # one engine: it reuses open connections
 client = OpenAI()  # reads OPENAI_API_KEY from the environment
 
 

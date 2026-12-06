@@ -4,20 +4,22 @@ version = "0.1.0"
 description = "Hinglish voice assistant for a made-up used-car marketplace (GenAI portfolio project)"
 readme = "README.md"
 requires-python = ">=3.12"
-# Week 1 only. Add the rest when its level starts:
-#   week 2-3: fastapi, uvicorn, langgraph, pgvector
+# Add the rest when its level starts:
+#   week 2-3: langgraph, pgvector
 #   week 4:   livekit-agents and its plugins (openai, deepgram, speechify, google, silero)
 #   week 5:   langfuse
 dependencies = [
+    "fastapi>=0.165.2",         # the API: search, listing, compare (Level 3)
     "google-genai>=3.7.0",      # Gemini SDK: text-to-speech (backup)
-    "httpx>=0.29.0",            # plain HTTP calls: Deepgram speech-to-text test
+    "httpx>=0.29.0",            # plain HTTP calls: Deepgram speech-to-text test, API tests
     "langchain-openai>=1.8.7",  # LangChain chat model for OpenAI (chatbot, later the agent)
     "openai>=3.65.0",           # OpenAI SDK: gpt-6-luna, the agent's LLM and the feature pick
     "pandas>=3.1.2",            # explore and clean the Kaggle CSV
     "psycopg[binary]>=3.3.9",   # Postgres driver
     "python-dotenv>=1.2.4",     # load keys from .env
     "speechify-api>=5.0.0",     # Speechify SDK: text-to-speech (first choice)
-    "sqlalchemy>=2.1.10",       # load tables into Postgres
+    "sqlalchemy>=2.1.10",       # load tables into Postgres, run the API's queries
+    "uvicorn>=0.55.0",          # runs the FastAPI app
 ]
 
 [dependency-groups]
@@ -29,3 +31,6 @@ dev = [
 
 [tool.ruff]
 line-length = 100
+
+[tool.pytest.ini_options]
+pythonpath = ["."]  # so tests can import api/ from the repo root
