@@ -46,6 +46,10 @@ and Google sends back an error such as 500 or 503:
 - Under high demand, the reply still came after about 24 seconds. So the free plan works, it
   is just slow at busy times, and I do not need a paid plan.
 
+**Update (6 Dec):** the free plan turned out to allow only 20 requests a day, so `chat.py` now
+runs on OpenAI gpt-6-luna. With OpenAI, `max_retries` counts the extra tries after the first one
+(OpenAI's default is 2).
+
 ---
 
 ## Level 2: Answers with sources (week 2)
@@ -56,11 +60,44 @@ yourself and seen the answer change.
 **Concepts:** exact lookup vs vector search, embeddings, synonyms, citing listing IDs,
 saying "not in our data"
 
-- What does this code do?
-- Why is it written this way?
-- If it breaks, how will I fix it?
-- The change I made without AI:
-- What I broke on purpose, and how I fixed it:
+**What does this code do?**
+`check_feature` answers a feature question ("AC hai?") for one listing in two steps. First, the
+LLM picks the feature names from our list that the question asks about ("chamde ki seat" means
+"Leather Seats"). Then the database checks the car's feature list: "yes" if the name is there,
+otherwise "not in our data", never "no".
+
+At first we used plain Python: it looked for exact feature names and synonyms (from a text file)
+in the question. Then we moved to the LLM, because the ways people say a feature never end, and
+exact matching cannot catch them all. We did not use vector search: our 165 names are only about
+900 tokens, so we can give the whole list to the LLM. If the list had many thousands of names, it
+would be too big and too costly to send on every call. Then vector search would first find the
+closest names, and only those would go to the LLM.
+
+**Why is it written this way?**
+The LLM understands natural language, so it finds the feature the user means, even in Hindi or
+with spelling mistakes. It must pick the same feature, not just a similar one: "seat heater" is
+not the "Heater". The database gives the answer, so the LLM never says yes or no from its own
+memory.
+
+**If it breaks, how will I fix it?**
+First read the error, then check what the LLM picked (the script prints it). Errors we saw:
+
+- 429: Gemini's free tier gives gemini-3.6-flash only 20 requests a day.
+- 400 "too much branching": Gemini refused a schema with all 165 names in it.
+- So the pick moved to OpenAI gpt-6-luna: no daily limit, and its strict schema accepts all 165
+  names, so it cannot make one up. It got 193 of 194 test cases right.
+- A wrong pick: add the question to `evals/feature_words.txt` and run
+  `uv run python -m evals.check_features` to see how often the LLM gets it right.
+
+**The change I made without AI:**
+I wrote the synonyms file myself: about 190 synonyms in English and Hindi. After I added the "AC"
+line, "AC hai?" for listing 777 changed from "not in our data" to "yes". I also tested cases where
+the code could break. When we moved to the LLM, my synonyms became its test cases.
+
+**What I broke on purpose, and how I fixed it:**
+I left the synonyms file half done, with a line that did not have a correct feature name, and ran
+the script. It stopped with an error that showed the bad line. I wrote the correct name, and it
+worked again.
 
 ---
 

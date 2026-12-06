@@ -8,7 +8,8 @@ A voice assistant for a made-up used-car marketplace. You talk in English, Hindi
 searches sample listings, answers from the listing data with the listing ID, compares cars, keeps a
 shortlist and saves a demo visit request.
 
-**Status:** week 1 of 6 (data + Level 1 chatbot). Demo target: 17 January 2027.
+**Status:** data, Level 1 (chatbot) and Level 2 (feature check) are done. Demo target:
+17 January 2027.
 
 ## Stack
 
@@ -16,9 +17,9 @@ shortlist and saves a demo visit request.
 | --- | --- |
 | Voice framework | LiveKit Agents (Python) |
 | Agent logic | LangGraph, through LiveKit's LangChain plugin |
-| LLM | Gemini Flash (model set in `.env`) |
-| Speech-to-text | Groq Whisper large-v3-turbo |
-| Text-to-speech | Gemini TTS (same AI Studio key as the LLM) |
+| LLM | OpenAI gpt-6-luna (model set in `.env`) |
+| Speech-to-text | Deepgram Nova-3 in "multi" mode |
+| Text-to-speech | Speechify (voice `ishita`), Gemini TTS as the backup; order in `TTS_PROVIDERS` |
 | Backend | FastAPI |
 | Database | Postgres with pgvector |
 | Tracing | Langfuse |
@@ -43,7 +44,8 @@ shortlist and saves a demo visit request.
    ```bash
    uv sync
    ```
-3. Copy `.env.example` to `.env` and fill in the week-1 keys (Gemini, Groq, database).
+3. Copy `.env.example` to `.env` and fill in the keys for OpenAI, Deepgram, Speechify, Google AI
+   (Gemini TTS) and the database.
 4. Start a Postgres with pgvector, either:
    - local: install Docker Desktop, then `docker compose up -d`, or
    - hosted: create a free Postgres (for example Neon) and put its URL in `DATABASE_URL`.

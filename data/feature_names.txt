@@ -1,4 +1,4 @@
-# Every feature name in the data. Use it to write feature synonyms (week 2).
+# Every feature name in the data. api/check_feature.py picks from this list.
 Accessory Power Outlet
 Active Noise Cancellation
 Adjustable Head Lights

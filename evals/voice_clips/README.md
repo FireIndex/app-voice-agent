@@ -3,16 +3,16 @@
 Audio files in this folder are **not committed**: they are other people's voices. Record only
 people who agree to it, and use the clips only for testing.
 
-## Week 1: 5 Hinglish clips through Groq speech-to-text
+## 5 Hinglish clips through speech-to-text
 
 Put each speaker's clips in their own folder, named `clip01` to `clip05`, for example
-`male-adult/clip01.m4a` (wav, mp3, m4a, ogg or webm all work with Groq).
+`male-adult/clip01.m4a` (wav, mp3, m4a, ogg or webm all work).
 Say each line once, at normal speed, the way you would say it to a person.
 
-Run the test from the repo root: `uv run python evals/check_stt.py`. It sends every clip twice,
-without and with a word hint, and prints what Groq heard.
+Run the test from the repo root: `uv run python evals/check_stt.py`. It sends every clip to
+Deepgram and prints what it heard.
 
-| Clip | Say exactly | Groq must get right |
+| Clip | Say exactly | Must come out right |
 | --- | --- | --- |
 | clip01 | "Delhi mein 4 lakh tak ki CNG hatchback chahiye, 70 hazaar km se kam chali ho." | Delhi, 4 lakh, CNG, hatchback, 70 hazaar |
 | clip02 | "4 lakh tak ki CNG hatchback chahiye... चार नहीं, पाँच लाख." | Both budgets, and that 5 lakh is the last one |
@@ -20,34 +20,53 @@ without and with a word hint, and prints what Groq heard.
 | clip04 | "Alto 800 aur Wagon R compare karo, Noida aur Gurugram mein bhi dikhao." | Alto 800, Wagon R, Noida, Gurugram |
 | clip05 | "Theek hai, Saturday ko dekhne jaana hai." | Saturday |
 
-Groq may write Hindi words in Devanagari or in English letters. Both are fine if the meaning is right.
+Hindi words may come back in Devanagari or in English letters. Both are fine if the meaning is
+right.
 
-## Results (5 Dec 2026, whisper-large-v3-turbo, language "hi", with the word hint)
+## Result: Deepgram, not Groq (6 Dec 2026)
 
-| Clip | Speaker | What Groq returned | Different from the script | Breaks the demo story? |
-| --- | --- | --- | --- | --- |
-| clip01 | male-adult | दिल्ली में 4,020 CNG hatchback चाहिए, 70,000 km से कम चली हो. | "4 lakh" became "4,020" | **Yes.** The search would get the wrong budget |
-| clip02 | male-adult | चार लाख तक कि CNG हेज़बेक चाहिए? नहीं, चार नहीं, पाच लाख. | "hatchback" in Devanagari | No. Both budgets are there, and 5 lakh is the last one |
-| clip03 | female-adult | पहली वाली कितने साल पुरानी हैं, कितने ओनर हैं? | "aur" and "rahe" are missing | No. The meaning is the same |
-| clip03 | male-adult | पहली वाली कितने साल पुरानी हैं और कितने ओनर रहे हैं? | Nothing | No |
-| clip04 | male-adult | Alto 800 और Wagner compare करो, Noda और Gurghau में भी दिखाओ. | "Wagner", "Noda", "Gurghau" | Maybe. The LLM must still pick Wagon R, Noida and Gurgaon |
-| clip05 | female-old | ठीक है, Saturday को देखने जाना है. | Nothing | No |
-| clip05 | male-adult | ठीक है, Saturday को देखने जाना है. | Nothing | No |
+Deepgram got all 7 clips right. Groq Whisper (tested on 5 Dec) broke the demo budget in clip01,
+so it was dropped.
+
+| Clip | Speaker | Groq Whisper (with a word hint) | Deepgram (nova-3, "multi", key terms) |
+| --- | --- | --- | --- |
+| clip01 | male-adult | दिल्ली में **4,020** CNG hatchback चाहिए, 70,000 km से कम चली हो. | दिल्ली में चार लाख तक की CNG hatchback चाहिए. सत्तर हज़ार kilometer से कम चली हो. |
+| clip02 | male-adult | चार लाख तक कि CNG हेज़बेक चाहिए? नहीं, चार नहीं, पाच लाख. | चार लाख तक की CNG hatchback चाहिए. नहीं, चार नहीं पांच लाख. |
+| clip03 | female-adult | पहली वाली कितने साल पुरानी हैं, कितने ओनर हैं? | पहली वाली कितने साल पुरानी है, कितने owner हैं? |
+| clip03 | male-adult | पहली वाली कितने साल पुरानी हैं और कितने ओनर रहे हैं? | पहली वाली कितने साल पुरानी है और कितने owner रहे हैं? |
+| clip04 | male-adult | Alto 800 और **Wagner** compare करो, **Noda** और **Gurghau** में भी दिखाओ. | Alto 800 और Wagon R compare करो. Noida और गुड़गांव में भी दिखाओ. |
+| clip05 | female-old | ठीक है, Saturday को देखने जाना है. | ठीक है, Saturday को देखने जाना है. |
+| clip05 | male-adult | ठीक है, Saturday को देखने जाना है. | ठीक है. Saturday को देखने जाना है. |
 
 What we learned:
 
-- **Use language "hi".** With "en", Groq made up English ("I love you.") and even wrote
-  Gujarati script.
-- **Use the word hint** (`WORD_HINT` in `check_stt.py`). Without it, "CNG" became "C&G",
-  "Saturday" became "सेटरे" and "70 hazaar" became "सत्र जार". With it, all three came out right.
-- **The hint does not fix every word.** "Wagon R", "Noida" and "Gurugram" are in the hint but
-  still came out wrong. Without the hint, Noida was right ("नोईडा"), so a hint can also hurt.
-- **Lakh amounts are the weak spot.** "4 lakh" became "4,020" (without the hint: "4,0,0,0").
-  So the agent must read the budget back before it searches (core check 5).
-- **Names will come in wrong spellings.** So the search tool should take the city from a fixed
-  list (New Delhi, Noida, Gurgaon, Ghaziabad), and the LLM picks the closest one.
-- Hindi words come back in Devanagari, most English words in English letters. Gemini reads both.
-- Speed: 0.2 to 0.6 s per clip. When many calls run in a row, some took about 3 s, most likely
-  because the free plan limits requests per minute.
+- **Use "multi" mode with key terms** (`KEY_TERMS` in `check_stt.py`). Without "owner" in the
+  key terms, "multi" heard "hour". Monolingual "hi" got "owner" right but wrote "CNG" as
+  "सी एन जी".
+- Deepgram writes amounts the way the speaker said them ("चार लाख"), so the LLM gets the right
+  number. Still read the budget back before searching (core check 5).
+- City names can come back in other forms: "Gurugram" came back as "गुड़गांव". So the search
+  tool takes the city from a fixed list, and the LLM picks the closest one.
+- Speed: 1.0 to 1.6 s per clip. This test sends whole files; in the voice app Deepgram streams
+  while the user speaks, so measure it again in week 4 and test clip01 there too.
+- Price: about $0.006 a minute. The $200 free credit covers about 34,000 minutes.
 
-Test clip01 again in week 4, through LiveKit.
+## Text-to-speech
+
+Run `uv run python evals/check_tts.py`. It speaks the test sentences and saves the audio in
+`evals/tts_samples/` (not committed). Listen for car names, amounts and listing IDs.
+
+`TTS_PROVIDERS` in `.env` sets the order: `speechify,gemini` means Speechify speaks, and Gemini
+speaks only if Speechify fails. Put one name to test it alone, or change the order.
+
+What we learned (6 Dec 2026):
+
+- **Send Devanagari, not Roman Hinglish.** "Delhi mein 4 lakh" in English letters could not be
+  understood with any service we tried (Deepgram, OpenAI, Gemini). Write Hindi words in
+  Devanagari and keep car words in English: "इस Wagon R में AC है".
+- Deepgram's Hindi voices could be understood but did not sound good: one lisped, one sounded
+  like reading a script and shouting.
+- Gemini 3.8 Flash-Lite TTS with the voice `hi-in-csagent-10` sounds right. The first audio
+  came after 0.6 to 1.1 s. Its price doubles on 1 Jan 2027, so it is the backup.
+- Speechify (`simba-3.5`, Hindi voice `ishita`): the user found the voice good, and it has free
+  credits, so it is the first choice. The first audio came after 0.4 to 1.3 s.

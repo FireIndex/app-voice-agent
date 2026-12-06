@@ -30,6 +30,16 @@ FEATURE_COLUMNS = [
 ]
 OWNER_COUNT = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "unregistered car": 0}
 
+# The raw data gives some features two names, or one feature includes another.
+# A car with the first feature also has the second, so all_features gets both.
+ALSO_HAS = {
+    "Eletronic Stability Control": "Vehicle Stability Control System",  # same thing, two names
+    "Vehicle Stability Control System": "Eletronic Stability Control",
+    "Automatic Head Lamps": "Automatic Driving Lights",  # same thing, two names
+    "Automatic Driving Lights": "Automatic Head Lamps",
+    "Smart Access Card Entry": "Keyless Entry",  # a smart card also opens the car without a key
+}
+
 # Demo subset: city -> how many listings to keep. New Delhi is the demo city.
 # Noida, Gurgaon and Ghaziabad are the "nearby cities" the assistant can offer.
 DEMO_CITIES = {"New Delhi": 200, "Noida": 100, "Gurgaon": 100, "Ghaziabad": 100}
@@ -86,6 +96,13 @@ def torque_nm(value: str) -> float | None:
     if "kgm" in value.lower() and number < 100:
         number *= 9.8
     return round(number, 1)
+
+
+def add_implied_features(names: list[str]) -> list[str]:
+    """['Vehicle Stability Control System'] ->
+    ['Eletronic Stability Control', 'Vehicle Stability Control System'] (see ALSO_HAS)"""
+    implied = {ALSO_HAS[name] for name in names if name in ALSO_HAS}
+    return sorted(set(names) | implied)
 
 
 # ---------- the build steps ----------
@@ -145,6 +162,7 @@ def build_variants(rows: pd.DataFrame) -> pd.DataFrame:
     variants["all_features"] = variants[FEATURE_COLUMNS].apply(
         lambda row: sorted(set().union(*row)), axis=1
     )
+    variants["all_features"] = variants["all_features"].map(add_implied_features)
     # pandas keeps whole-number columns with gaps as floats; "Int64" makes them integers again
     int_columns = [
         "engine_cc",
@@ -229,7 +247,7 @@ def save(engine, variants: pd.DataFrame, listings: pd.DataFrame) -> None:
 
 def write_feature_names(variants: pd.DataFrame) -> None:
     names = sorted(set().union(*variants["all_features"]))
-    header = "# Every feature name in the data. Use it to write feature synonyms (week 2).\n"
+    header = "# Every feature name in the data. api/check_feature.py picks from this list.\n"
     (DATA_DIR / "feature_names.txt").write_text(header + "\n".join(names) + "\n", encoding="utf-8")
     print(f"Wrote {len(names)} feature names to data/feature_names.txt")
 

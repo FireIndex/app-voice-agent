@@ -25,6 +25,8 @@ data/**/images/
 # Voice test clips are other people's voices: keep them off GitHub
 evals/voice_clips/*
 !evals/voice_clips/README.md
+# Audio made by evals/check_tts.py: only for listening, rebuild it with the script
+evals/tts_samples/
 
 # Your private notes and saved chats with Claude (scripts/export_chat.py)
 notes/

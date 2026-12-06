@@ -1,33 +1,29 @@
-"""Week 1: send the voice test clips to Groq speech-to-text and print what it heard.
+"""Send the voice test clips to Deepgram speech-to-text and print what it heard.
 
 Run from the repo root:   uv run python evals/check_stt.py
 
 Put the clips in one folder per speaker, for example evals/voice_clips/male-adult/clip01.m4a
-(see evals/voice_clips/README.md). Each clip is sent twice: once as it is, and once with
-WORD_HINT, a list of words that tells Whisper how to spell car words, cities and days.
+(see evals/voice_clips/README.md). Costs about $0.006 per minute of audio (Deepgram credit).
 """
 
 import os
 import time
 from pathlib import Path
 
+import httpx
 from dotenv import load_dotenv
-from groq import Groq
 
 CLIPS_DIR = Path(__file__).parent / "voice_clips"
 AUDIO_TYPES = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".flac"}
 
-# "en" gave made-up English and even Gujarati script on our clips, so we use "hi"
-LANGUAGE = "hi"
-
-# Words our users say. Whisper copies their spelling ("CNG", not "सीएनजी").
+# Words our users say. Deepgram then spells them our way ("CNG", not "सीएनजी").
 # Do not put the clips' own sentences here: then the test would prove nothing.
-WORD_HINT = (
-    "Used car search. CNG, petrol, diesel, electric, hatchback, sedan, SUV, automatic, manual, "
-    "lakh, hazaar, km, owner, Maruti, Hyundai, Tata, Alto 800, Wagon R, Swift, "
-    "Delhi, Noida, Gurugram, Ghaziabad, "
-    "Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday."
-)
+KEY_TERMS = [
+    "CNG", "petrol", "diesel", "electric", "hatchback", "sedan", "SUV", "automatic", "manual",
+    "lakh", "hazaar", "km", "owner", "Maruti", "Hyundai", "Tata", "Alto 800", "Wagon R", "Swift",
+    "Delhi", "Noida", "Gurugram", "Ghaziabad",
+    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+]  # fmt: skip
 
 # What each clip should say: the recording script in evals/voice_clips/README.md
 EXPECTED = {
@@ -39,22 +35,31 @@ EXPECTED = {
 }
 
 
-def transcribe(client: Groq, clip: Path, hint: str) -> tuple[str, float]:
-    """Return Groq's text for one clip and how many seconds the call took."""
+def transcribe(clip: Path) -> tuple[str, float]:
+    """Return Deepgram's text for one clip and how many seconds the call took."""
     start = time.perf_counter()
-    result = client.audio.transcriptions.create(
-        file=clip,
-        model=os.environ["GROQ_STT_MODEL"],
-        language=LANGUAGE,
-        prompt=hint,
-        temperature=0,  # same audio, same text: so two runs can be compared
+    response = httpx.post(
+        "https://api.deepgram.com/v1/listen",
+        params={
+            "model": os.environ["DEEPGRAM_STT_MODEL"],
+            "language": "multi",  # Hindi and English in the same sentence
+            "smart_format": "true",  # punctuation, and numbers as digits
+            "keyterm": KEY_TERMS,
+        },
+        headers={
+            "Authorization": f"Token {os.environ['DEEPGRAM_API_KEY']}",
+            "Content-Type": "audio/*",  # Deepgram finds the audio format itself
+        },
+        content=clip.read_bytes(),
+        timeout=60,
     )
-    return result.text.strip(), time.perf_counter() - start
+    response.raise_for_status()
+    text = response.json()["results"]["channels"][0]["alternatives"][0]["transcript"]
+    return text, time.perf_counter() - start
 
 
 def main() -> None:
     load_dotenv()
-    client = Groq()  # reads GROQ_API_KEY from the environment
 
     # Sort by clip name, so all speakers of clip01 come first, then clip02, ...
     clips = [path for path in CLIPS_DIR.rglob("*") if path.suffix.lower() in AUDIO_TYPES]
@@ -64,11 +69,10 @@ def main() -> None:
         return
 
     for clip in clips:
+        heard, seconds = transcribe(clip)
         print(f"\n{clip.parent.name}/{clip.name}")
-        print(f"  said:      {EXPECTED.get(clip.stem, '(not in the script)')}")
-        for label, hint in [("no hint", ""), ("with hint", WORD_HINT)]:
-            heard, seconds = transcribe(client, clip, hint)
-            print(f"  {label:9} ({seconds:.1f}s): {heard}")
+        print(f"  said:  {EXPECTED.get(clip.stem, '(not in the script)')}")
+        print(f"  heard: {heard}  ({seconds:.1f}s)")
 
 
 if __name__ == "__main__":

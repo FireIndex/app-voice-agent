@@ -42,8 +42,12 @@ WHERE listing_id = 777;
 ```
 
 In Python it is `"Air Conditioner" in variant["all_features"]`. All 165 names are in
-[feature_names.txt](feature_names.txt). 96 variants have no features listed: for them the answer
+[feature_names.txt](feature_names.txt). 95 variants have no features listed: for them the answer
 is always "that's not in our data".
+
+The `check_feature` tool ([api/check_feature.py](../api/check_feature.py)) does this check. An LLM
+first picks the names from feature_names.txt that the question asks about ("chamde ki seat" means
+"Leather Seats"), so the list must stay the exact names in the data.
 
 ## Cleaning rules (in `build_tables.py`)
 
@@ -58,6 +62,10 @@ is always "that's not in our data".
   "kmpl"), kmpl for the rest. Electric cars have no mileage.
 - Boot space uses the first number ("385/1405" becomes 385). A 0 counts as missing.
 - 0 to 100 km/h in more than 30 seconds is a data mistake, so it is left empty.
+- Some features have two names: "Eletronic Stability Control" and "Vehicle Stability Control
+  System" (984 variants list only the second), and "Automatic Head Lamps" and "Automatic Driving
+  Lights". A car with one name gets both in `all_features`. A car with "Smart Access Card Entry"
+  also gets "Keyless Entry", but not the other way round. The rules are in `ALSO_HAS`.
 - A variant's specs come from its first listing. They are the same in all its listings for 99.8%
   of variants.
 - 81 variant names were spelled with the words in a different order ("CNG LXI" and "LXI CNG").
@@ -111,4 +119,5 @@ What this means for us:
   1,076 CNG. 85% of sellers are dealers.
 - Mostly empty columns: ground clearance (94% empty), compression ratio (73%), bore and stroke (67%).
 - Odd values: prices from ₹11,963 to ₹55 crore, km up to 63 lakh, make years from 1983 to 2023.
-- Messy spellings in feature names, for example "Centeral Locking". Fix them with synonyms in week 2.
+- Messy spellings in feature names, for example "Centeral Locking". They stay: the LLM still picks
+  the right name for "central locking".

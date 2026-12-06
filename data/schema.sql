@@ -30,7 +30,7 @@ CREATE TABLE variants (
     interior_features   jsonb NOT NULL,
     exterior_features   jsonb NOT NULL,
     safety_features     jsonb NOT NULL,
-    all_features        jsonb NOT NULL        -- the five lists together, no repeats
+    all_features        jsonb NOT NULL        -- the five lists together, no repeats, plus ALSO_HAS in build_tables.py
 );
 
 -- One row per car for sale.
