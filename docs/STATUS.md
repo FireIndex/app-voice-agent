@@ -5,8 +5,8 @@ Updated 6 Dec 2026. Update this file at the end of every work session.
 **Where we are:** all week-1 work and Level 2 are done before week 1 starts (the build runs
 7 Dec 2026 to 17 Jan 2027). The stack is chosen: OpenAI `gpt-6-luna` (LLM), Deepgram
 (speech-to-text), Speechify with Gemini as the backup (text-to-speech). Level 3 has started:
-the API works (with the user's own km and owner filters), and the typed LangGraph agent calls
-it. Next: the user reads the agent code, then Level 4 (the web app and `update_ui`).
+Level 3 is done: the API (with the user's own km and owner filters) and the typed LangGraph
+agent that calls it. Next is Level 4: the web app, `update_ui` and `request_visit`.
 
 ## Done
 
@@ -83,6 +83,7 @@ it. Next: the user reads the agent code, then Level 4 (the web app and `update_u
   cricket were all handled as the plan says. Turns took 2.3-9.8 s (a search turn is 2 LLM calls).
 - Decided 6 Dec: the reply is one text, Devanagari with English car words and numbers, both
   spoken and shown on screen. English messages get English replies.
+- `LEARNING.md` has the Level 3 answers, with the agent loop.
 - Folders: test files and their output live in `evals/` (`feature_words.txt`, `tts_samples/`);
   `data/` holds only what the app reads; `notes/` holds private notes and saved chats.
 - This session's chat is saved in `notes/chats/2026-12-06-ea4abcf0.md`.
@@ -91,8 +92,9 @@ it. Next: the user reads the agent code, then Level 4 (the web app and `update_u
 
 - [ ] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`: are "4 लाख",
   "listing 777" and "2.2 लाख" spoken right?
-- [ ] Read `agent/tools.py` and `agent/graph.py`, chat with the agent, and add what you learn
-  about the agent loop to the Level 3 part of `LEARNING.md`.
+- [ ] Finish the 17-turn test chat in the web app (half was typed on 6 Dec). The turns and
+  their expected results are in `notes/chats/2026-12-06-ea4abcf0.md`. Turns 8 (seats, which has
+  no filter) and 17 (a visit before `request_visit` exists) are the likely failures.
 
 ## Next: Claude
 

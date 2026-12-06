@@ -119,6 +119,16 @@ the web app later) get car data through it, without connecting to the database t
 - `compare_listings` puts 2 or 3 listings side by side and lists the features only some of them
   have.
 
+The agent (`agent/graph.py`) is a LangGraph graph with two nodes, and it runs in a loop:
+
+1. `llm`: gpt-6-luna reads the whole chat and either replies or asks for tool calls.
+2. `tools`: runs those tool calls (`agent/tools.py`) and adds each result to the chat.
+3. Back to `llm`, until it replies without a tool call. Then the turn ends.
+
+For "Delhi mein 4 lakh tak ki CNG hatchback, 70 hazaar km se kam" the LLM called
+`search_listings` with city New Delhi, fuel CNG, body type Hatchback, max price 400000 and max km
+70000. It read the result and replied: 5 cars, the cheapest is listing 777 at ₹2.2 lakh.
+
 **Why is it written this way?**
 Later the UI and the agent will both talk to the backend through this API. Each tool is a plain
 Python function in its own file, and `main.py` only turns them into endpoints, so a tool can be
@@ -133,6 +143,16 @@ limits.
 21,695 cars, most of them in other cities. So `fuel` is a list, and the condition is
 `fuel = ANY(:fuel)`: one condition, with no OR and no brackets to forget.
 
+The agent's tools call the API over HTTP, like the web app will. Their schemas are the API's own
+types (`SearchFilters`, `FeatureName`), so the LLM can send only limits and feature names that
+the API accepts. If it still sends a wrong one, the API's error goes back to the LLM as the tool
+result, and it can fix its call. The tool results stay in the chat, so "pehli wali" in the next
+message still points to the right car.
+
+The LLM never answers from its own memory: the facts come from the tool results. The system
+prompt holds the plan's rules: never loosen a limit, "not in our data" instead of "no", no price
+or condition judgment, no loan advice, no ID details.
+
 **If it breaks, how will I fix it?**
 I will check the affected endpoint and the query it runs. The status code tells me where to look:
 
@@ -142,6 +162,14 @@ I will check the affected endpoint and the query it runs. The status code tells 
 
 Then I run `uv run pytest evals/test_api.py`. It checks the demo searches against the expected
 listing IDs.
+
+For the agent, I read the `[tool]` lines it prints: which tool it called, with which limits, and
+what came back. A wrong limit means the prompt or the schema needs a fix. A wrong result means
+the API has a bug, and its tests show where. If the API is not running, the agent says so and
+shows how to start it.
+
+I tested part of a 17-turn chat by typing (searches with lists, corrections, specs, features,
+compare, no match, safety). I will test the rest in the web app in Level 4.
 
 **The change I made without AI:**
 I added two limits to the search: max km driven and max owners. Each one is a field in
