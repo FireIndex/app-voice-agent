@@ -8,8 +8,8 @@ A voice assistant for a made-up used-car marketplace. You talk in English, Hindi
 searches sample listings, answers from the listing data with the listing ID, compares cars, keeps a
 shortlist and saves a demo visit request.
 
-**Status:** data, Level 1 (chatbot) and Level 2 (feature check) are done. Demo target:
-17 January 2027.
+**Status:** data, Level 1 (chatbot), Level 2 (feature check) and Level 3 (the API and a typed
+agent with tools) are done. Demo target: 17 January 2027.
 
 ## Stack
 

@@ -8,6 +8,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query
 
+from api.check_feature import FeatureName, check_feature
 from api.compare_listings import Comparison, compare_listings
 from api.get_listing import ListingDetail, get_listing
 from api.search_listings import SearchFilters, SearchResult, search_listings
@@ -40,3 +41,14 @@ def compare(listing_ids: Annotated[list[int], Query(min_length=2, max_length=3)]
         return compare_listings(listing_ids)
     except ValueError as error:  # an ID that does not exist
         raise HTTPException(status_code=404, detail=str(error))
+
+
+@app.get("/listings/{listing_id}/features")
+def features(
+    listing_id: int, feature_names: Annotated[list[FeatureName] | None, Query()] = None
+) -> dict:
+    """check_feature: "yes" or "not in our data" for each feature name, never "no"."""
+    result = check_feature(listing_id, feature_names or [])  # no names: "not in our data"
+    if "error" in result:  # FastAPI already checked the names, so only a wrong ID is left
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result

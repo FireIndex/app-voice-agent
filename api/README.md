@@ -8,7 +8,7 @@ file, and `main.py` turns them into web endpoints. Deployed to Google Cloud Run 
 | `search_listings` | `search_listings.py` | `GET /listings?city=New Delhi&fuel=CNG&max_price=400000` |
 | `get_listing` | `get_listing.py` | `GET /listings/777` |
 | `compare_listings` | `compare_listings.py` | `GET /compare?listing_ids=777&listing_ids=561` |
-| `check_feature` | `check_feature.py` | Not yet: it gets one with the agent |
+| `check_feature` | `check_feature.py` | `GET /listings/777/features?feature_names=Sun Roof` |
 
 `request_visit` comes in Level 4. `update_ui` runs inside the agent.
 
@@ -32,6 +32,7 @@ file, and `main.py` turns them into web endpoints. Deployed to Google Cloud Run 
   only some of them list. `notes` tells the agent what it must say, for example "our data shows
   the same features" (never "they are the same").
 - `check_feature` (Level 2): answers "AC hai?" for one listing. An LLM picks the feature names
-  from our list, then the database answers "yes" or "not in our data", never "no". Try it:
+  from our list, then the database answers "yes" or "not in our data", never "no". The endpoint
+  takes only names from our list (`FeatureName`); the agent's LLM picks them. Try it:
   `uv run python -m api.check_feature 777 "chamde ki seat hai?"`. Test the LLM's pick with
   `uv run python -m evals.check_features 10` (cases in `evals/feature_words.txt`).

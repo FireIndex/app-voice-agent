@@ -164,3 +164,26 @@ def test_compare_needs_2_or_3_ids():
 def test_compare_unknown_id():
     response = client.get("/compare", params={"listing_ids": [777, 99999999]})
     assert response.status_code == 404
+
+
+# ---------- check_feature ----------
+
+
+def test_check_feature():
+    params = {"feature_names": ["Air Conditioner", "Sun Roof"]}
+    result = client.get("/listings/777/features", params=params).json()
+    # Core check 7: a feature that is not listed is "not in our data", never "no"
+    assert result["answers"] == {"Air Conditioner": "yes", "Sun Roof": "not in our data"}
+
+
+def test_check_feature_no_name():
+    result = client.get("/listings/777/features").json()
+    assert result["answers"] == {}
+    assert "not in our data" in result["note"]
+
+
+def test_check_feature_unknown_name_or_id():
+    params = {"feature_names": ["Flying Mode"]}
+    assert client.get("/listings/777/features", params=params).status_code == 422
+    params = {"feature_names": ["Air Conditioner"]}
+    assert client.get("/listings/99999999/features", params=params).status_code == 404

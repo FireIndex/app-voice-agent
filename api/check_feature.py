@@ -16,6 +16,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -32,6 +33,8 @@ FEATURE_NAMES = [
     for line in FEATURE_NAMES_FILE.read_text(encoding="utf-8").splitlines()
     if line and not line.startswith("#")
 ]
+# A type that allows only these names: the API and the agent's tool schema use it
+FeatureName = Literal[*FEATURE_NAMES]
 NOT_IN_DATA = "not in our data"
 
 # The names are in the prompt (to help the LLM choose) and in the schema (so it cannot make one up)
