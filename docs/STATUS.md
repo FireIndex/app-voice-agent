@@ -9,7 +9,9 @@ API (with the user's own km and owner filters) and the typed LangGraph agent tha
 Search also takes a carmaker, model and features (committed). Level 4's three parts are built
 and committed: (1) the screen state and `update_ui`, (2) the web app, (3) `request_visit`.
 "Go back" is done (the user wrote it on 12 Dec; Claude made the review fixes at the user's
-request). Left for Level 4: the 17-turn test chat and the Level 4 answers in `LEARNING.md`.
+request). The 17-turn test chat in the web app passed (12 Dec). The Level 4 answers in
+`LEARNING.md` are written (Claude, at the user's request, 12 Dec). Left for Level 4: "What I
+broke on purpose", the user's own.
 
 ## Done
 
@@ -147,11 +149,21 @@ request). Left for Level 4: the 17-turn test chat and the Level 4 answers in `LE
 
 - [ ] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`: are "4 लाख",
   "listing 777" and "2.2 लाख" spoken right?
-- [ ] Restart the API (`uv run uvicorn api.main:app`), start `agent.server` on port 8001, and
+- [x] Restart the API (`uv run uvicorn api.main:app`), start `agent.server` on port 8001, and
   try the web app at http://127.0.0.1:8000 (steps in `web/README.md`).
-- [ ] Finish the 17-turn test chat in the web app (half was typed on 6 Dec). The turns and
-  their expected results are in `notes/chats/2026-12-06-ea4abcf0.md`. Turns 8 (seats, which has
-  no filter) and 17 (a visit before `request_visit` exists) are the likely failures.
+- [x] The 17-turn test chat in the web app (12 Dec, all 17 turns from the start): 17 of 17
+  pass. The turns are in `notes/chats/2026-12-06-ea4abcf0.md`; their expected search results
+  still match the database. Turns 8-11 went another way than that plan: "7 seater" has no
+  filter, so the agent searched without a body type, checked seats with `get_listing` and
+  asked "MUV/SUV में खोजूँ?" three times. In Gurgaon it found the 7 seater 16824 (Mahindra TUV
+  300, ₹5.1 lakh). So in turn 17, "pehli wali" was 8974, the first card on screen: the agent
+  read back 8974, Gurgaon, Saturday 19 December 2026, asked, and saved nothing. Every Hindi
+  reply was Devanagari. Turns took 3.7-19.5 s. Not fixed yet (the user decides):
+  - "7 seater": a prompt rule could search MUV and SUV at once, or ask once before searching.
+    Turns 8-10 took 10.7-19.5 s.
+  - Turn 6's compare did not name ABS and EBD (only in 3514's list), and the reply was about
+    60 words, long for voice.
+  - Turn 12 did not really answer "km driven or make year, what matters more".
 - [x] The "go back" action (without AI, 12 Dec): `history` in `Screen`, `go_back` in
   `apply_change`, the browser adds to `history` on clicks, and `test_go_back`. 6 screen tests
   pass. Tested with the agent: "wapas jao" on listing 777 went back to results.
@@ -162,14 +174,16 @@ request). Left for Level 4: the 17-turn test chat and the Level 4 answers in `LE
   rule alone did not work: the agent still called `go_back` and said "आप पिछले पेज पर आ गए".
   Now it says "पीछे जाने के लिए कोई पिछला पेज नहीं है". 8 screen tests, 36 in all, pass; Chrome
   tab clicks checked. The plan's `update_ui` row lists "go back".
-- [ ] Restart `agent.server` (port 8001): it still runs the code from before the fixes.
+- [x] Restart `agent.server` (port 8001), so it runs the go-back fixes (12 Dec).
+- [ ] Level 4: break one thing on purpose, fix it without AI, and write it in `LEARNING.md`.
 
 ## Next: Claude
 
 - [ ] Maybe: a script in `evals/` that types the core-check chats to the agent and checks its
   tool calls (week 5 needs it anyway).
 - [ ] Week 4 (voice): replies must be Devanagari for the TTS; one typed reply was Roman, and one
-  had a Gujarati word. Add a check for the script to the week-5 tests.
+  had a Gujarati word. Add a check for the script to the week-5 tests. Replies also have
+  slashes ("MUV/SUV", "mileage/boot") and long dashes (—): check how the TTS reads them.
 - [ ] Week 4: LiveKit gives each room an ID; pass it to `run_turn` as the session ID.
 - [ ] Week 4: LiveKit's LangChain plugin passes the chat to the graph each turn, probably
   without our tool results. Check it: the agent must still know the last search's listing IDs.

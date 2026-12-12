@@ -195,11 +195,85 @@ added a "go back" action yourself.
 
 **Concepts:** keeping the screen and the agent in sync, saving once even when a call is retried
 
-- What does this code do?
-- Why is it written this way?
-- If it breaks, how will I fix it?
-- The change I made without AI:
-- What I broke on purpose, and how I fixed it:
+**What does this code do?**
+The agent can now see and change a web page, not only talk. There are three parts:
+
+- The web app (`web/`): plain HTML, JavaScript and CSS, served by the API at
+  http://127.0.0.1:8000. It has a results page (numbered cards, sort by price, km or year), a
+  listing page, a compare page and a shortlist page. The chat and the demo banner are on every
+  page.
+- The agent server (`agent/server.py`, port 8001): `POST /chat` takes the user's words and the
+  screen, and gives back the reply and the new screen. Each chat is kept in memory under a
+  session ID that the browser makes when the page opens.
+- The screen (`agent/screen.py`): `Screen` says what the browser shows: the page, the results
+  in on-screen order, the sort, the open listing, the compare list, the shortlist and the pages
+  seen before.
+
+Each turn, `run_turn` in `agent/graph.py` does three things:
+
+1. It puts a note of the screen in the chat, just before the user's words.
+2. It runs the agent loop from Level 3. Tools that change the screen send the change through
+   `send_to_screen`: `search_listings` shows its results, `compare_listings` opens the compare
+   page, and `update_ui` opens a listing, changes the shortlist, goes to a page or goes back.
+3. It applies the changes in order and returns the reply and the new screen. The browser draws
+   it.
+
+`request_visit` saves a demo visit request (`POST /visits`, table `visit_requests`). First the
+agent reads back the listing ID, its city and the exact date with the weekday. It saves only
+after the user says yes, then says "Demo request saved" and the request ID.
+
+**Why is it written this way?**
+The browser owns the screen, because the user can sort or click without the agent. So the
+browser sends the screen with every message. After the demo search I sorted by km by hand, and
+"pehli wali kitne km chali?" gave listing 24 (35,000 km), the first card on screen, not 777.
+
+The note goes just before the user's message. When it was only in the system prompt, "pehli
+wali" after the re-sort stayed 777, because the chat had said 777 one turn earlier.
+
+- `search_listings` and `compare_listings` change the screen by themselves. That saves an LLM
+  call, and the screen always shows what the user hears, even "no results".
+- Tools run one at a time (`max_concurrency: 1`), so the screen changes keep the LLM's order.
+- The session ID and the screen come from the config, not from the LLM, so it cannot make them
+  up.
+
+Saving once: the table has `UNIQUE (session_id, listing_id, visit_date)`, and the insert uses
+`ON CONFLICT ... DO NOTHING`. If the call runs twice, or the user says "save it again", it
+returns the same request ID and makes no second row.
+
+The read-back and the yes come first, because speech-to-text may mishear a day or a number. The
+user hears exactly what will be saved. The agent never says "booked" or "confirmed", because no
+seller knows about the request. The city comes from the listing, not the chat, and the contact
+is a fixed demo text, so no personal data is saved.
+
+**If it breaks, how will I fix it?**
+- First I check that both servers run: the API (port 8000) and the agent server (port 8001).
+- Then I open the browser's Network tab. The `/chat` request shows the screen the browser sent,
+  and the response shows the reply and the new screen. A wrong "pehli wali" means the screen or
+  its note is wrong.
+- The web app does not show tool calls, but the API terminal does. Each search is a line like
+  `GET /listings?city=Noida&max_price=500000`, so I can check the limits.
+- If the cards are empty (404), the page may come from another port, such as VS Code Live
+  Server (5500). `app.js` asks the API by its full address (`API_URL`), and the API allows pages
+  from any local port.
+- For visits, I look in the `visit_requests` table.
+- Then I run the checks: `uv run pytest evals/test_api.py evals/test_screen.py`.
+
+I ran the whole 17-turn chat in the web app, and all 17 turns passed. The agent never called a
+car a 7 seater without checking its seats, never saved a visit before a yes, and wrote every
+Hindi reply in Devanagari.
+
+**The change I made without AI:**
+I added "go back". `Screen` got `history`, the pages seen before. Each new page is added to it,
+and `go_back` in `apply_change` shows the last one again. The browser adds to `history` on
+clicks too, and `test_go_back` checks it. "Wapas jao" on listing 777 went back to the results.
+
+After a review, two fixes followed. Only a new page is added to `history`: listing 777, then
+561, then back now goes to the results, not to 777. And `update_ui` refuses `go_back` when there
+is no page before. A prompt rule alone was not enough: the agent still said "आप पिछले पेज पर आ
+गए", though nothing had changed. A rule in code holds better than a rule in the prompt.
+
+**What I broke on purpose, and how I fixed it:**
+Not done yet.
 
 ---
 
