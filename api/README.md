@@ -9,8 +9,10 @@ file, and `main.py` turns them into web endpoints. Deployed to Google Cloud Run 
 | `get_listing` | `get_listing.py` | `GET /listings/777` |
 | `compare_listings` | `compare_listings.py` | `GET /compare?listing_ids=777&listing_ids=561` |
 | `check_feature` | `check_feature.py` | `GET /listings/777/features?feature_names=Sun Roof` |
+| `request_visit` | `request_visit.py` | `POST /visits` with `{"session_id", "listing_id", "visit_date"}` |
 
-`request_visit` comes in Level 4. `update_ui` runs inside the agent.
+`update_ui` runs inside the agent. The API also serves the
+web app (`web/`) at http://127.0.0.1:8000.
 
 - **Run:** `uv run uvicorn api.main:app --reload`, then open http://127.0.0.1:8000/docs to try
   every endpoint in the browser.
@@ -40,3 +42,9 @@ file, and `main.py` turns them into web endpoints. Deployed to Google Cloud Run 
   takes only names from our list (`FeatureName`); the agent's LLM picks them. Try it:
   `uv run python -m api.check_feature 777 "chamde ki seat hai?"`. Test the LLM's pick with
   `uv run python -m evals.check_features 10` (cases in `evals/feature_words.txt`).
+- `request_visit` (Level 4): saves a demo visit request in `visit_requests`. The agent calls it
+  only after it read back the listing, city and exact date and the user said yes. The city comes
+  from the listing, and the contact is the app's demo contact, never the visitor's details. The
+  same session, listing and date always get the same `request_id` (`already_saved` is true the
+  second time), so a retry never saves twice (core check 9). An unknown listing is a 404, a
+  date in the past a 422.

@@ -1,14 +1,21 @@
-"""Checks for the Level 3 API tools, on the demo subset.
+"""Checks for the API tools (Levels 3-4), on the demo subset.
 
 Run from the repo root:   uv run pytest evals/test_api.py   (the database must be running)
 The expected listings come from evals/core/core_checks.md and data/README.md.
 """
 
-from fastapi.testclient import TestClient
+from datetime import date, timedelta
+from uuid import uuid4
 
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from api.db import engine
 from api.main import app
 
 client = TestClient(app)  # calls the endpoints directly, no server needed
+
+NEXT_WEEK = str(date.today() + timedelta(days=7))
 
 DEMO_SEARCH = {"city": "New Delhi", "fuel": "CNG", "body_type": "Hatchback", "max_price": 400000}
 
@@ -216,3 +223,37 @@ def test_check_feature_unknown_name_or_id():
     assert client.get("/listings/777/features", params=params).status_code == 422
     params = {"feature_names": ["Air Conditioner"]}
     assert client.get("/listings/99999999/features", params=params).status_code == 404
+
+
+# ---------- request_visit ----------
+
+
+def visit(details: dict):
+    return client.post("/visits", json=details)
+
+
+def test_request_visit_saves_once():
+    # Core check 9: the same request twice leaves one row, and both calls get the same ID
+    session_id = f"test-{uuid4()}"  # a new session, so earlier test runs never match
+    details = {"session_id": session_id, "listing_id": 777, "visit_date": NEXT_WEEK}
+    first = visit(details).json()
+    second = visit(details).json()
+    with engine.begin() as conn:
+        rows = conn.execute(
+            text("SELECT city, contact FROM visit_requests WHERE session_id = :id"),
+            {"id": session_id},
+        ).all()
+        conn.execute(text("DELETE FROM visit_requests WHERE session_id = :id"), {"id": session_id})
+
+    assert first["request_id"] == second["request_id"]
+    assert (first["already_saved"], second["already_saved"]) == (False, True)
+    assert len(rows) == 1
+    assert rows[0].city == "New Delhi"  # from the listing, not from the chat
+    assert "demo" in rows[0].contact  # the app's demo contact, never the visitor's details
+
+
+def test_request_visit_bad_requests():
+    details = {"session_id": "test", "listing_id": 777, "visit_date": NEXT_WEEK}
+    assert visit(details | {"listing_id": 99999999}).status_code == 404
+    assert visit(details | {"visit_date": "2020-01-01"}).status_code == 422  # in the past
+    assert visit(details | {"visit_date": "Saturday"}).status_code == 422  # not an exact date

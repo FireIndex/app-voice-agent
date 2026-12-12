@@ -1,5 +1,6 @@
--- Clean tables. data/build_tables.py drops and rebuilds them from raw_listings.
--- Never edit these rows by hand: change the script and rebuild instead.
+-- The tables. data/build_tables.py runs this file: it drops and rebuilds listings and variants
+-- from raw_listings, and keeps visit_requests (at the end).
+-- Never edit listings or variants by hand: change the script and rebuild instead.
 
 DROP TABLE IF EXISTS listings;
 DROP TABLE IF EXISTS variants;
@@ -46,4 +47,19 @@ CREATE TABLE listings (
     listed_price integer NOT NULL,            -- in rupees, as listed in March 2023
     colour       text,
     in_demo      boolean NOT NULL             -- true = part of the demo subset
+);
+
+-- Demo visit requests (Level 4, FR-18 and FR-19). Not rebuilt: CREATE ... IF NOT EXISTS keeps
+-- the saved rows when build_tables.py runs again. No foreign key to listings, so listings can
+-- still be dropped and rebuilt; api/request_visit.py checks that the listing exists.
+CREATE TABLE IF NOT EXISTS visit_requests (
+    request_id   serial PRIMARY KEY,
+    session_id   text NOT NULL,               -- the chat the request came from
+    listing_id   integer NOT NULL,
+    city         text NOT NULL,               -- the listing's city
+    visit_date   date NOT NULL,
+    contact      text NOT NULL,               -- the app's demo contact, never the visitor's details
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    -- The same request twice (a retry) finds the first row instead of saving a second one
+    UNIQUE (session_id, listing_id, visit_date)
 );

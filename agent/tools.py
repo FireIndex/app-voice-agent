@@ -1,16 +1,24 @@
-"""Level 3: the agent's tools. Each one calls our API (api/main.py) over HTTP.
+"""Levels 3-4: the agent's tools. Most of them call our API (api/main.py) over HTTP.
 
 The LLM sees each tool's name, docstring and argument schema, and decides when to call it.
 An error from the API (for example 422: a wrong limit) goes back to the LLM as the tool
 result, so it can fix its call or tell the user.
+
+Level 4: some tools also change the screen (agent/screen.py). They send the change through
+send_to_screen, a function that whoever runs the graph puts in the config. request_visit takes
+the session ID from the config too, and update_ui the screen. The LLM never sees the config:
+LangChain fills in every argument typed RunnableConfig by itself.
 """
 
 import os
+from datetime import date
 
 import httpx
 from dotenv import load_dotenv
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
+from agent.screen import Page, UiAction
 from api.names import FeatureName
 from api.search_listings import SearchFilters
 
@@ -20,9 +28,8 @@ API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000")
 http = httpx.Client(base_url=API_URL, timeout=10)  # one client: it reuses the connection
 
 
-def call_api(path: str, params: dict | None = None) -> str:
-    """GET one of our endpoints. Returns its JSON as text, or the error and its status code."""
-    response = http.get(path, params=params)
+def result_text(response: httpx.Response) -> str:
+    """The API's answer for the LLM: its JSON as text, or the error and its status code."""
     if response.status_code != 200:
         return f"Error {response.status_code}: {response.text}"
     return response.text
@@ -36,26 +43,40 @@ def api_is_up() -> bool:
         return False
 
 
+def send_to_screen(config: RunnableConfig, change: dict) -> None:
+    """Sends one screen change to whoever runs the graph: the web server or the terminal chat."""
+    config["configurable"]["send_to_screen"](change)
+
+
 # The schema is SearchFilters, the same model the API checks the limits with
 @tool(args_schema=SearchFilters)
-def search_listings(**limits) -> str:
+def search_listings(config: RunnableConfig, **limits) -> str:
     """Find cars for sale that meet every limit the user gave: cheapest first, at most 5, plus
-    total_found. Send only the limits the user said, and leave the others out."""
+    total_found. Send only the limits the user said, and leave the others out. The results
+    appear on the screen by themselves."""
     given = {name: value for name, value in limits.items() if value is not None}
-    return call_api("/listings", given)
+    response = http.get("/listings", params=given)
+    if response.status_code == 200:  # the screen shows what the user hears, even no results
+        ids = [card["listing_id"] for card in response.json()["listings"]]
+        send_to_screen(config, {"action": "show_results", "listing_ids": ids})
+    return result_text(response)
 
 
 @tool
 def get_listing(listing_id: int) -> str:
     """One listing with its car's specs (year, km, mileage, seats, power, ...) and feature list.
     Use it for spec questions. An empty (null) spec means "not in our data"."""
-    return call_api(f"/listings/{listing_id}")
+    return result_text(http.get(f"/listings/{listing_id}"))
 
 
 @tool
-def compare_listings(listing_ids: list[int]) -> str:
-    """Put 2 or 3 listings side by side. Then say the main differences, and follow its notes."""
-    return call_api("/compare", {"listing_ids": listing_ids})
+def compare_listings(listing_ids: list[int], config: RunnableConfig) -> str:
+    """Put 2 or 3 listings side by side. Then say the main differences, and follow its notes.
+    The compare page opens by itself."""
+    response = http.get("/compare", params={"listing_ids": listing_ids})
+    if response.status_code == 200:
+        send_to_screen(config, {"action": "compare", "listing_ids": listing_ids})
+    return result_text(response)
 
 
 # FeatureName allows only the 165 names in our data, so the LLM cannot make one up
@@ -65,7 +86,49 @@ def check_feature(listing_id: int, feature_names: list[FeatureName]) -> str:
     same thing as the user's words, even in Hindi or with spelling mistakes: "chamde ki seat"
     is "Leather Seats". A similar name is not enough. If no name fits, send an empty list.
     The answer is "yes" or "not in our data", never "no"."""
-    return call_api(f"/listings/{listing_id}/features", {"feature_names": feature_names})
+    params = {"feature_names": feature_names}
+    return result_text(http.get(f"/listings/{listing_id}/features", params=params))
 
 
-TOOLS = [search_listings, get_listing, compare_listings, check_feature]
+@tool
+def update_ui(
+    action: UiAction,
+    config: RunnableConfig,
+    listing_ids: list[int] | None = None,
+    page: Page | None = None,
+) -> str:
+    """Change the screen: open one listing's page, add listings to the shortlist or remove
+    them, go to a page (results, listing, compare or shortlist), or go back to the page before.
+    Search results and the compare page appear by themselves, so they need no update_ui.
+    Returns "OK" or an error."""
+    ids = listing_ids or []
+    if action == "open_listing" and len(ids) != 1:
+        return "Error: open_listing needs exactly one listing ID."
+    if action in ("add_to_shortlist", "remove_from_shortlist") and not ids:
+        return f"Error: {action} needs at least one listing ID."
+    if action == "go_to_page" and page is None:
+        return "Error: go_to_page needs a page."
+    # The tool must say so, or the LLM tells the user it went back when nothing changed
+    if action == "go_back" and not config["configurable"]["screen"].history:
+        return "Error: there is no page to go back to."
+    for listing_id in ids:  # never show a listing that does not exist
+        if http.get(f"/listings/{listing_id}").status_code == 404:
+            return f"Error: there is no listing {listing_id}."
+    send_to_screen(config, {"action": action, "listing_ids": ids, "page": page})
+    return "OK"
+
+
+@tool
+def request_visit(listing_id: int, visit_date: date, config: RunnableConfig) -> str:
+    """Save a demo visit request. Call it only after you read back the listing ID, its city
+    and the exact date, and the user said yes. Returns the request ID. The same listing and
+    date again return the same request ID, never a second request."""
+    details = {
+        "session_id": config["configurable"]["session_id"],  # from the caller, not the LLM
+        "listing_id": listing_id,
+        "visit_date": visit_date.isoformat(),
+    }
+    return result_text(http.post("/visits", json=details))
+
+
+TOOLS = [search_listings, get_listing, compare_listings, check_feature, update_ui, request_visit]

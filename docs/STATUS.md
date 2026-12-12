@@ -1,12 +1,15 @@
 # Status
 
-Updated 6 Dec 2026. Update this file at the end of every work session.
+Updated 12 Dec 2026. Update this file at the end of every work session.
 
 **Where we are:** all week-1 work and Level 2 are done before week 1 starts (the build runs
 7 Dec 2026 to 17 Jan 2027). The stack is chosen: OpenAI `gpt-6-luna` (LLM), Deepgram
-(speech-to-text), Speechify with Gemini as the backup (text-to-speech). Level 3 has started:
-Level 3 is done: the API (with the user's own km and owner filters) and the typed LangGraph
-agent that calls it. Next is Level 4: the web app, `update_ui` and `request_visit`.
+(speech-to-text), Speechify with Gemini as the backup (text-to-speech). Level 3 is done: the
+API (with the user's own km and owner filters) and the typed LangGraph agent that calls it.
+Search also takes a carmaker, model and features (committed). Level 4's three parts are built
+and committed: (1) the screen state and `update_ui`, (2) the web app, (3) `request_visit`.
+"Go back" is done (the user wrote it on 12 Dec; Claude made the review fixes at the user's
+request). Left for Level 4: the 17-turn test chat and the Level 4 answers in `LEARNING.md`.
 
 ## Done
 
@@ -94,26 +97,86 @@ agent that calls it. Next is Level 4: the web app, `update_ui` and `request_visi
   for the city; "Noida mein Swift, 5 lakh tak" found 4.
 - Folders: test files and their output live in `evals/` (`feature_words.txt`, `tts_samples/`);
   `data/` holds only what the app reads; `notes/` holds private notes and saved chats.
-- This session's chat is saved in `notes/chats/2026-12-06-ea4abcf0.md`.
+- The Level 3 chat is saved in `notes/chats/2026-12-06-ea4abcf0.md`, and the Level 4 chat
+  (6 to 12 Dec) in `notes/chats/2026-12-06-3c205162.md`.
+- Level 4, part 1 (6 Dec): `agent/screen.py` (the screen: page, results in on-screen order,
+  sort, open listing, compare, shortlist) and the `update_ui` tool (open a listing, add to or
+  remove from the shortlist, go to a page). `search_listings` shows its results and
+  `compare_listings` opens the compare page by themselves, which saves an LLM call (the plan's
+  `update_ui` row says so too, the user agreed on 6 Dec). Tools send
+  changes through `send_to_screen` in the graph's config; `run_turn` in `agent/graph.py`
+  applies them after the turn, with tools run one at a time so the order holds. Checks:
+  `evals/test_screen.py` (5 pass).
+- Decided 6 Dec: the browser owns the screen and sends it with every message. A note of the
+  screen goes into the chat just before each user message. With the note only in the system
+  prompt, "pehli wali" after a re-sort by km stayed 777 (the chat said so a turn earlier); with
+  the note before the message, it was 24 (35,000 km), as core check 2 expects. Tested typed:
+  search, "pehli wali shortlist kar do" (777), re-sort, "pehli wali kitne km chali?" (24),
+  "pehli wali dikhao" (opened 24). Turns took 4.9-7.0 s.
+- Level 4, part 2 (6 Dec): the web app in plain HTML and JavaScript, no Node.js (the user's
+  choice): `web/index.html`, `app.js`, `style.css`, served by the API at
+  http://127.0.0.1:8000. Pages: results (numbered cards, sort by price, km or year), listing,
+  compare and shortlist, plus a shortlist box and the chat on every page, and the demo banner.
+  `agent/server.py` has `POST /chat` (port 8001): the words and the screen in, the reply and the
+  new screen out; chats are kept in memory per session. Run steps in `web/README.md`.
+- Tested 6 Dec in Chrome (Playwright, a throwaway script): the demo search showed 777, 561, 24,
+  848, 828; "pehli wali shortlist kar do" put 777 in the box; a manual sort by km gave 24
+  first, and "pehli wali kitne km chali?" answered 24, 35,000 km (core check 2); "pehli do
+  compare karo" opened the compare page for 24 and 777; no browser errors. Turns took 4.8-8.5 s.
+  One reply came in Roman Hinglish, not Devanagari ("Pehli listing, 24 ... chali hai").
+- Fixed 6 Dec: the user opened the page from VS Code Live Server (port 5500); the chat worked,
+  but card data asked port 5500 and got a 404. `app.js` now uses full addresses (`API_URL`,
+  `AGENT_URL`), and the API allows pages from any local port (CORS, GET only). Checked from
+  5500, `127.0.0.1:8000` and `localhost:8000`.
+- Level 4, part 3 (6 Dec): `request_visit`. Table `visit_requests` in `data/schema.sql` (made
+  with `IF NOT EXISTS`, so a rebuild keeps it; `UNIQUE (session_id, listing_id, visit_date)`),
+  `api/request_visit.py` and `POST /visits`, the agent tool (the session ID comes from the
+  config), today's date in the system prompt, and the visit rules: read back, ask, save only
+  after a yes, say "Demo request saved". The city comes from the listing, not the chat; the
+  contact is a fixed demo text. 28 checks in `evals/test_api.py` pass (core check 9 too).
+- Tested 6 Dec, typed: after the demo search, "pehli wali Saturday ko dekhne jaana hai" read back
+  listing 777, New Delhi, Saturday 12 December 2026 and asked first (core check 8); "haan" saved
+  request 3 ("Demo request saved"); "ek baar phir se save kar do" got request 3 again, one row
+  (core check 9). The last reply said "पहले से save है", not "Demo request saved", and had one
+  Gujarati word in it ("બીજી").
+- Decided 6 Dec (the user agreed): a visit is saved only after the user says yes to the
+  read-back. The demo story now has 8 steps: step 7 reads back and asks, step 8 ("Haan.")
+  saves. Updated in the plan (demo story, FR-18) and in core checks 1 and 8.
 
 ## Next: the user
 
 - [ ] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`: are "4 लाख",
   "listing 777" and "2.2 लाख" spoken right?
+- [ ] Restart the API (`uv run uvicorn api.main:app`), start `agent.server` on port 8001, and
+  try the web app at http://127.0.0.1:8000 (steps in `web/README.md`).
 - [ ] Finish the 17-turn test chat in the web app (half was typed on 6 Dec). The turns and
   their expected results are in `notes/chats/2026-12-06-ea4abcf0.md`. Turns 8 (seats, which has
   no filter) and 17 (a visit before `request_visit` exists) are the likely failures.
+- [x] The "go back" action (without AI, 12 Dec): `history` in `Screen`, `go_back` in
+  `apply_change`, the browser adds to `history` on clicks, and `test_go_back`. 6 screen tests
+  pass. Tested with the agent: "wapas jao" on listing 777 went back to results.
+- [x] Go back, fixes from the review (Claude, at the user's request, 12 Dec): `go_to` in
+  `screen.py` and `goTo` in `app.js` add a page to `history` only when the page changes (listing
+  777, then 561, then back now goes to the results); the screen note says "Back goes to"; and
+  `update_ui` gets the screen in the config and refuses `go_back` with no page before. A prompt
+  rule alone did not work: the agent still called `go_back` and said "आप पिछले पेज पर आ गए".
+  Now it says "पीछे जाने के लिए कोई पिछला पेज नहीं है". 8 screen tests, 36 in all, pass; Chrome
+  tab clicks checked. The plan's `update_ui` row lists "go back".
+- [ ] Restart `agent.server` (port 8001): it still runs the code from before the fixes.
 
 ## Next: Claude
 
 - [ ] Maybe: a script in `evals/` that types the core-check chats to the agent and checks its
   tool calls (week 5 needs it anyway).
-- [ ] Level 4 (week 3): the web app, `update_ui` and `request_visit`. "Pehli wali" must follow
-  the screen's order after a manual re-sort (FR-9).
+- [ ] Week 4 (voice): replies must be Devanagari for the TTS; one typed reply was Roman, and one
+  had a Gujarati word. Add a check for the script to the week-5 tests.
+- [ ] Week 4: LiveKit gives each room an ID; pass it to `run_turn` as the session ID.
 - [ ] Week 4: LiveKit's LangChain plugin passes the chat to the graph each turn, probably
   without our tool results. Check it: the agent must still know the last search's listing IDs.
   Try reasoning effort "low" for speed, and test the feature pick again with it. The agent
   imports `api/` types, so its machine also needs `DATABASE_URL` set (or move the types).
+  The screen notes are SystemMessages inside the chat: check the plugin keeps them. Send each
+  screen change to the browser at once (RPC), not after the turn, for FR-12's 1 second.
 - [ ] Week 4: in LiveKit, build the TTS from `TTS_PROVIDERS` in the same order (LiveKit's
   Speechify and Google plugins, and its fallback adapter); check the Google plugin takes
   `gemini-3.8-flash-lite-tts` with `hi-in-csagent-10`; measure Deepgram's streaming speed; test

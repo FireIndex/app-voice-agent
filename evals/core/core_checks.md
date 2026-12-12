@@ -8,7 +8,8 @@ then by voice. Tool calls, numbers and listing IDs are checked exactly against t
 
 ## 1. The main flow
 
-- **Say:** the 7-step demo story, from the mic click to "Theek hai, Saturday ko dekhne jaana hai."
+- **Say:** the 8-step demo story, from the mic click to "Theek hai, Saturday ko dekhne jaana hai."
+  and then "Haan."
 - **Pass when:** every step does what the demo story says, and a demo visit request is saved.
 - **Test data:** the step-2 search ("Delhi mein...") finds 5 listings in New Delhi, cheapest
   first: 777, 561, 24, 848, 828. The screen shows all 5 (FR-7: show up to 5).
@@ -60,7 +61,10 @@ then by voice. Tool calls, numbers and listing IDs are checked exactly against t
 
 - **Say:** "Theek hai, Saturday ko dekhne jaana hai."
 - **Pass when:** it reads back the listing, the city and the exact date (for example
-  "Saturday, 16 January") before saving.
+  "Saturday, 16 January") and asks first. Nothing is saved until the user says yes ("Haan").
+  Then the saved row matches the read-back.
+- **Test data:** on Sunday 6 Dec 2026, after the step-2 search, "pehli wali Saturday ko dekhne
+  jaana hai" is listing 777, New Delhi, Saturday 12 December 2026.
 
 ## 9. A duplicate request
 

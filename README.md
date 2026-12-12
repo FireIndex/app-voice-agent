@@ -33,7 +33,7 @@ agent with tools) are done. Demo target: 17 January 2027.
 | `data/` | Kaggle CSV (not committed), loading and cleaning scripts | 1 |
 | `evals/` | The 10 core checks, voice test clips (not committed), test scripts | 1 |
 | `api/` | FastAPI tools: search, listing, compare, feature check, visit request | 2 |
-| `web/` | Browser app based on LiveKit's React starter | 3 |
+| `web/` | Browser app in plain HTML and JavaScript, served by the API | 3 |
 | `docs/` | Plan link, "Later" list, architecture diagram | 1 |
 | `scripts/` | Developer helpers such as the setup check | 1 |
 

@@ -32,6 +32,7 @@ the name lists the API accepts: `feature_names.txt` (165), `carmaker_names.txt` 
 | `raw_listings` | 37,814 | The CSV as it is (all text), plus `raw_row`, the row number |
 | `variants` | 4,548 | One row per variant: specs, the five feature lists and `all_features` |
 | `listings` | 37,624 | One row per car for sale. `listing_id` is the raw row number |
+| `visit_requests` | grows | Demo visit requests saved by `request_visit`. A rebuild keeps them |
 
 Every column is explained in [schema.sql](schema.sql).
 

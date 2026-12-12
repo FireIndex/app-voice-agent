@@ -1,0 +1,203 @@
+/* Level 4: plain styles for the web app. No framework. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #222;
+  background: #f5f5f3;
+}
+
+.banner {
+  padding: 8px 16px;
+  background: #fff3c4;
+  border-bottom: 1px solid #e6d58a;
+  font-size: 14px;
+  text-align: center;
+}
+
+header {
+  padding: 12px 24px 0;
+}
+
+header h1 {
+  margin: 0;
+}
+
+header p {
+  margin: 4px 0 0;
+  color: #666;
+}
+
+/* Two columns: the screen on the left, the shortlist and the chat on the right */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 16px;
+  padding: 16px 24px;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+button {
+  padding: 6px 10px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #eee;
+}
+
+#tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+#tabs button.active {
+  background: #222;
+  color: white;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.card,
+.box {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: white;
+}
+
+.card h3 {
+  margin: 8px 0 4px;
+  font-size: 16px;
+}
+
+.card p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+
+/* A grey placeholder: the demo uses no real car photos */
+.photo {
+  height: 90px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #e4e4e0;
+  color: #555;
+  font-weight: bold;
+}
+
+.price {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.id {
+  color: #777;
+  font-size: 13px;
+}
+
+.empty,
+.note {
+  color: #666;
+}
+
+.error {
+  color: #b00020;
+}
+
+table {
+  border-collapse: collapse;
+  margin: 12px 0;
+  background: white;
+}
+
+th,
+td {
+  padding: 6px 10px;
+  border: 1px solid #ddd;
+  text-align: left;
+  vertical-align: top;
+}
+
+.features {
+  columns: 2;
+}
+
+.box h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.saved {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.saved .link {
+  flex: 1;
+  text-align: left;
+}
+
+.chat {
+  margin-top: 16px;
+}
+
+#messages {
+  height: 420px;
+  overflow-y: auto;
+}
+
+.message {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+
+.message.user {
+  margin-left: 40px;
+  background: #dfeeff;
+}
+
+.message.bot {
+  margin-right: 40px;
+  background: #f0f0ee;
+}
+
+.message small {
+  display: block;
+  margin-top: 4px;
+  color: #888;
+}
+
+#chat-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#chat-input {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+}

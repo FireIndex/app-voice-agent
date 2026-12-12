@@ -1,9 +1,14 @@
-"""Level 3: the LangGraph agent. It chats with the user and calls our API's tools.
+"""Levels 3-4: the LangGraph agent. It chats with the user, calls our API's tools and changes
+the screen.
 
 The agent loop is a graph with two nodes:
     START -> llm -> tools -> llm -> tools -> ... -> llm -> END
 - llm: the LLM reads the chat. It either replies (then the turn ends), or asks for tool calls.
 - tools: runs those tool calls and adds each result to the chat, then the LLM reads them.
+
+The state is the chat. Before each user message, run_turn adds a note of the screen as the
+user sees it (agent/screen.py), so "pehli wali" means the first listing on screen, even after
+a manual re-sort.
 
 Run from the repo root, in two terminals:
     uv run uvicorn api.main:app     # first: the API that the tools call
@@ -12,6 +17,7 @@ Run from the repo root, in two terminals:
 
 import os
 import time
+from datetime import date
 
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
@@ -19,6 +25,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
+from agent.screen import Screen, apply_change, describe_screen
 from agent.tools import API_URL, TOOLS, api_is_up
 
 load_dotenv()  # puts OPENAI_API_KEY and OPENAI_MODEL into os.environ
@@ -46,12 +53,30 @@ Facts come only from the tools:
 - If nothing matches, say so and offer options, such as a higher budget or a nearby city
   (Noida, Gurgaon and Ghaziabad are near New Delhi). Search again only if the user agrees.
 - After a search, say how many matched (total_found) and name the cheapest few with their IDs.
-  "Pehli wali" means the first listing of the last search, "doosri wali" the second.
 - Specs (year, km, owners, mileage, seats, power): use get_listing. An empty value means
   "that's not in our data".
 - Features ("AC hai?"): use check_feature. Say yes only when it says "yes". Otherwise say
   "that's not in our data", never "no".
 - Comparing: use compare_listings, then say the 2-3 main differences. Follow its notes.
+
+The screen:
+- Before each user message, a note says what the screen shows at that moment. The user may
+  sort or click by hand, so use the newest note, even if "pehli wali" meant another listing
+  earlier in the chat.
+- "Pehli wali" or "the first one" means the 1st listing in the results order of the newest
+  note, "doosri wali" the 2nd, and so on. "Yeh wali" or "this one" means the open listing.
+- search_listings shows its results on the screen, and compare_listings opens the compare page.
+- Use update_ui to open a listing's page when asked, to add listings to the shortlist or
+  remove them, to go to a page, and to go back (the note says where back goes).
+
+Visits:
+- When the user wants to see a car, find which listing they mean, and ask if it is not clear.
+  Read back its listing ID, its city and the exact date with the weekday (for example
+  "Saturday, 12 December"), and ask if you should save the request. Call request_visit only
+  after the user says yes.
+- Then say "Demo request saved" and the request ID. Never say the visit is booked or
+  confirmed: no seller knows about it.
+- Never ask for a name or phone number: the app adds a demo contact.
 
 Safety:
 - Never judge a car's condition, accident history or fair price. Say we have no data on it,
@@ -75,7 +100,10 @@ llm_with_tools = llm.bind_tools(TOOLS)  # sends the tool schemas with every call
 
 def call_llm(state: MessagesState) -> dict:
     """The llm node: one LLM call. Its reply, or its tool calls, are added to the chat."""
-    reply = llm_with_tools.invoke([SystemMessage(SYSTEM_PROMPT)] + state["messages"])
+    today = date.today()
+    # Today's date turns "Saturday ko" into an exact date, for example Saturday, 12 December
+    system = SYSTEM_PROMPT + f"\nToday is {today:%A}, {today.day} {today:%B %Y}."
+    reply = llm_with_tools.invoke([SystemMessage(system)] + state["messages"])
     return {"messages": [reply]}
 
 
@@ -90,6 +118,34 @@ def build_graph():
 
 
 graph = build_graph()
+
+
+def run_turn(
+    messages: list, user_text: str, screen: Screen, session_id: str
+) -> tuple[list, Screen]:
+    """One chat turn. Returns the whole chat and the screen after the turn.
+
+    messages is the chat so far, tool calls and results included. screen is what the user sees
+    now. The tools send their screen changes to the list below; they are applied in order once
+    the turn is over, so the screen in the config is the one from the start of the turn.
+    session_id goes with each visit request.
+    """
+    changes = []
+    config = {
+        "configurable": {
+            "send_to_screen": changes.append,
+            "screen": screen,  # update_ui reads it: go_back needs a page to go back to
+            "session_id": session_id,
+        },
+        # Tools run one at a time, in the LLM's order, so the screen changes keep that order
+        "max_concurrency": 1,
+    }
+    # The screen note goes just before the user's words, so the newest note is the nearest
+    new_messages = [SystemMessage(describe_screen(screen)), HumanMessage(user_text)]
+    result = graph.invoke({"messages": messages + new_messages}, config)
+    for change in changes:
+        screen = apply_change(screen, change)
+    return result["messages"], screen
 
 
 def show_steps(messages: list) -> None:
@@ -112,6 +168,7 @@ def main() -> None:
 
     # The whole chat, tool calls and results included. It is sent again on every turn.
     messages = []
+    screen = Screen()  # no browser here, so the terminal keeps the screen and prints it
     while True:
         try:
             user_text = input("You: ").strip()
@@ -124,12 +181,14 @@ def main() -> None:
 
         start = time.perf_counter()
         try:
-            result = graph.invoke({"messages": messages + [HumanMessage(user_text)]})
+            new_messages, new_screen = run_turn(messages, user_text, screen, "terminal")
         except Exception as error:  # noqa: BLE001 - show the error and keep chatting
             print(f"  [error: {str(error).strip().splitlines()[0][:150]}]\n")
             continue
-        show_steps(result["messages"][len(messages) :])  # only this turn's steps
-        messages = result["messages"]
+        show_steps(new_messages[len(messages) :])  # only this turn's steps
+        if new_screen != screen:
+            print("  [screen] " + describe_screen(new_screen).replace("\n", "\n  "))
+        messages, screen = new_messages, new_screen
         print(f"Bot: {messages[-1].text}")
         print(f"  [{time.perf_counter() - start:.1f} s]\n")
 

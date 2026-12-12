@@ -1,22 +1,35 @@
-"""The FastAPI app: the tools the agent calls, as web endpoints.
+"""The FastAPI app: the tools the agent calls, as web endpoints. It also serves the web app.
 
 Run from the repo root:   uv run uvicorn api.main:app --reload
-Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
+Then open http://127.0.0.1:8000/docs to try every endpoint in the browser,
+or http://127.0.0.1:8000 for the web app (it also needs the agent server, see agent/server.py).
 """
 
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from api.check_feature import check_feature
 from api.compare_listings import Comparison, compare_listings
 from api.get_listing import ListingDetail, get_listing
 from api.names import FeatureName
+from api.request_visit import SavedVisit, VisitRequest, request_visit
 from api.search_listings import SearchFilters, SearchResult, search_listings
 
 app = FastAPI(
     title="Kaunsi Gaadi? API",
     description="Demo project. Listings are 2023 samples and are not for sale.",
+)
+
+# The web app may also be opened from another local server, such as VS Code Live Server
+# (port 5500). Let a page from any port on this computer read the data.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"http://(127\.0\.0\.1|localhost):\d+",
+    allow_methods=["GET"],
 )
 
 
@@ -53,3 +66,20 @@ def features(
     if "error" in result:  # FastAPI already checked the names, so only a wrong ID is left
         raise HTTPException(status_code=404, detail=result["error"])
     return result
+
+
+@app.post("/visits")
+def visits(request: VisitRequest) -> SavedVisit:
+    """request_visit: saves a demo visit request once. A retry gets the same request_id."""
+    try:
+        return request_visit(request)
+    except LookupError as error:  # no such listing
+        raise HTTPException(status_code=404, detail=str(error))
+    except ValueError as error:  # a date in the past
+        raise HTTPException(status_code=422, detail=str(error))
+
+
+# The web app (web/index.html, app.js, style.css) at http://127.0.0.1:8000/
+# Added last, so every endpoint above is matched before it.
+WEB_DIR = Path(__file__).parent.parent / "web"
+app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

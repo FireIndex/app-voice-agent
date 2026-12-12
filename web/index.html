@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kaunsi Gaadi?</title>
+  <!-- An empty icon, so the browser does not ask for /favicon.ico (a 404) -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- On every page (plan: safety rules) -->
+  <div class="banner">
+    Demo project. Not a real marketplace. Listings are 2023 samples and are not for sale.
+  </div>
+
+  <header>
+    <h1>Kaunsi Gaadi?</h1>
+    <p>Budget batao. Gaadi chuno.</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <nav id="tabs">
+        <button data-action="page" data-page="results">Results</button>
+        <button data-action="page" data-page="listing">Listing</button>
+        <button data-action="page" data-page="compare">Compare</button>
+        <button data-action="page" data-page="shortlist">Shortlist</button>
+      </nav>
+      <!-- app.js draws the current page here -->
+      <section id="page"></section>
+    </main>
+
+    <aside>
+      <!-- The shortlist stays on screen on every page (FR-12) -->
+      <div class="box">
+        <h2>Shortlist</h2>
+        <div id="shortlist"></div>
+      </div>
+
+      <div class="box chat">
+        <div id="messages"></div>
+        <form id="chat-form">
+          <input id="chat-input" autocomplete="off"
+                 placeholder="Delhi mein 4 lakh tak ki CNG hatchback chahiye">
+          <button>Send</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
