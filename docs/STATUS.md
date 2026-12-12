@@ -4,14 +4,18 @@ Updated 12 Dec 2026. Update this file at the end of every work session.
 
 **Where we are:** all week-1 work and Level 2 are done before week 1 starts (the build runs
 7 Dec 2026 to 17 Jan 2027). The stack is chosen: OpenAI `gpt-6-luna` (LLM), Deepgram
-(speech-to-text), Speechify with Gemini as the backup (text-to-speech). Level 3 is done: the
+(speech-to-text), Gemini TTS with Speechify as the backup (text-to-speech, since 12 Dec). Level 3 is done: the
 API (with the user's own km and owner filters) and the typed LangGraph agent that calls it.
 Search also takes a carmaker, model and features (committed). Level 4's three parts are built
 and committed: (1) the screen state and `update_ui`, (2) the web app, (3) `request_visit`.
 "Go back" is done (the user wrote it on 12 Dec; Claude made the review fixes at the user's
 request). The 17-turn test chat in the web app passed (12 Dec). The Level 4 answers in
 `LEARNING.md` are written (Claude, at the user's request, 12 Dec). Left for Level 4: "What I
-broke on purpose", the user's own.
+broke on purpose", the user's own. Level 5 (voice): the user agreed to the 6-step plan on
+12 Dec (below, "Next: Claude"). Steps 1-5 are built and committed (12 Dec): `agent/voice.py`
+runs our graph in LiveKit (console tests by the user passed), the web app talks ("Talk", the
+consent note) and the screen goes both ways over LiveKit RPC (checked with a fake agent). Next:
+the user's voice test in the web app, then step 6 and the user's `min_delay` change.
 
 ## Done
 
@@ -144,6 +148,163 @@ broke on purpose", the user's own.
 - Decided 6 Dec (the user agreed): a visit is saved only after the user says yes to the
   read-back. The demo story now has 8 steps: step 7 reads back and asks, step 8 ("Haan.")
   saves. Updated in the plan (demo story, FR-18) and in core checks 1 and 8.
+- Decided 12 Dec (the user agreed), Level 5: our own `llm_node` runs the graph, not LiveKit's
+  LangChain plugin. The plugin sends the graph only the words of LiveKit's chat (tool results
+  are lost), its stream also carries the tools' JSON (a fake-LLM test showed it), which it would
+  speak, and its config is fixed for the whole session. Plan doc updated. The user's turn ends
+  by VAD (Silero) plus `min_delay`, not LiveKit's turn-detector model (in dev mode it runs in
+  LiveKit's cloud; Hindi support not checked).
+- Level 5, step 1 (12 Dec): `livekit-agents` 1.9.2 with the Deepgram, Speechify and Silero
+  plugins. `agent/speech.py` (STT and TTS settings; `KEY_TERMS` moved here, so
+  `evals/check_stt.py` now runs with `uv run python -m evals.check_stt`). `agent/voice.py`:
+  `CarAgent.llm_node` runs the graph and yields only the `llm` node's words; the chat and the
+  screen live in `CarAgent`; the room name is the session ID. A turn stopped by the user is not
+  saved, and its words go with the next turn. `turn_start` in `agent/graph.py` builds the
+  input and config for both the typed and the spoken turn. Off by default in LiveKit, set here:
+  preemptive generation off (a half sentence must not run a tool), `record=False` (no audio
+  uploaded; on by default), interruption by VAD (in dev mode LiveKit's default is a cloud
+  model). `GraphLLM` is a stand-in: LiveKit answers a turn only when the session has an LLM.
+  2 checks in `evals/test_voice.py` (fake LLM); 38 in all pass. With the filter removed, the
+  first check fails: the agent would say "OK" (update_ui's result).
+- Tested 12 Dec with the real LLM, typed into `llm_node` (no voice): the demo search gave 777,
+  561, 24, 848, 828 on the screen, in 75 pieces; then "pehli wali kitne saal purani hai" called
+  `get_listing` for 777 (2014, 1 owner), so the tool results carry over. First words after
+  4.8 s (search) and 5.8 s; whole turns 6.2 s and 7.0 s. The plan's target is 1.5 s to the
+  first audio, so step 3 must cut this. One reply had a stray Roman word ("Aamma").
+- Fixed 12 Dec: the user's first `console` run crashed in `speechify.TTS()`
+  (`'SpeechifyEnvironment' object has no attribute 'value'`). LiveKit's Speechify plugin 1.9.2
+  is written for the Speechify SDK 4 (it says `>=4.0.0`), but we had 5.0.0, which changed
+  `SpeechifyEnvironment` and dropped `base_url`. `speechify-api` is now `>=4.0.0,<5`; SDK 4 has
+  the same server and the calls `evals/check_tts.py` uses. Checked without network: the STT,
+  the TTS and the session with our turn settings build; 38 checks pass.
+- The user's second `console` run (12 Dec): Deepgram heard the user ("मैं क्या बोल रहा हूं?",
+  transcript delays 0.07 s and 1.25 s), and the graph wrote a Devanagari reply about 2.4 s after
+  the turn ended. No voice: Speechify answered every call with 402 `spend_cap_exceeded` ("This
+  API key has reached its monthly spend cap ... resets on Jan 1"), and after 3 failures LiveKit
+  closed the session. The turn whose voice failed was stopped, so its words went with the next
+  turn, as designed.
+- Level 5, step 2, part 1 (12 Dec): `make_tts` builds the voices in `TTS_PROVIDERS` order and
+  wraps them in LiveKit's `FallbackAdapter`. Added `livekit-plugins-google`. Its Gemini client
+  asked API version v1 (google-genai's new default) and got 400 "Unknown name speechConfig";
+  `make_gemini` now sets `GOOGLE_GENAI_API_VERSION=v1beta`. Tested with a wrong Speechify key:
+  Speechify 401, then Gemini spoke the sentence, first audio after 1.5 s, saved as
+  `evals/tts_samples/fallback_gemini.wav`. The plugin has no temperature option, so
+  `GEMINI_TTS_TEMPERATURE` is now used only by `evals/check_tts.py`.
+- Tested 12 Dec by voice (the user, `console`, `TTS_PROVIDERS=gemini`, about 7 minutes): the
+  whole chain works. "Delhi, 4 lakh, CNG hatchback" (no km limit said) showed 131, 259, 777,
+  167, 885 (12 found); "pehli wali kitne km" gave 131, 89,558 km; "pehli aur doosri compare"
+  opened compare 131 and 259; "wapas jao" went back to results; speaking over the agent stopped
+  it (FR-5). The visit: it read back 131, New Delhi and asked "aaj, Saturday 12 December?",
+  took "aaj nahi, agle Saturday" as 19 December, did not save on a misheard "Kalian", and saved
+  after "Yes." (request 18, session `console`, checked in the table). A second "go back" was
+  refused (no page before).
+  Problems: (1) Deepgram "multi" sometimes picked another language: Indonesian ("Kalian",
+  "tiga tiga") and Telugu script ("నై Indian army సెలె"); the agent then replied in Telugu.
+  Deepgram has `language_hint` (Nova-3 "multi" only) to lean towards Hindi and English, not
+  tried yet. (2) With `min_delay` 0.5 the turn ended at short pauses: "दिल्ली में चार लाख तक
+  की CNG" | "hatchback दिखाओ"; our rule joined the words, but each cut starts an LLM call that
+  is thrown away. This is the user's setting to tune. (3) Speed, from the end of speech to the
+  first audio: 4.7-6.1 s with a tool (search, `get_listing`, compare, go back), about 3.1 s
+  without. In the `get_listing` turn: 0.6 s wait, 4.1 s for the LLM calls and the API, 1.2 s
+  for Gemini's first audio. (4) Off-topic questions (Prime Minister, army size) got one-line
+  answers with numbers from the LLM's memory, as the prompt allows. (5) When the user cuts in,
+  LiveKit keeps only the words spoken, but our chat keeps the whole reply. (6) Every console
+  run has the session `console`.
+- The user, 12 Dec: Gemini's voice sounded good. Speechify has more credits now. The user wants
+  faster replies and no wasted LLM calls.
+- Level 5, step 2, part 2 (12 Dec): `make_stt` sends `language_hint=["hi", "en"]`. New
+  `evals/check_stt_stream.py` streams the clips live through `make_stt` (about $0.007): all 7
+  right, every part named Hindi, the last words within about 0.5 s of the end of speech.
+- The wasted LLM calls (3 in the voice test) came from late words, not pauses: the user stopped
+  at 57.39 s, LiveKit ended the turn by VAD at 57.82 s, and "hatchback दिखाओ" arrived at
+  58.70 s. LiveKit itself warns about this and suggests a larger `min_delay`. Other ways:
+  `turn_detection="stt"` (wait for Deepgram's end of speech; no cut turns, but each turn waits
+  for the words, live 0.07-1.35 s, about 0.45 s typical), or Deepgram Flux (`stt_v2`, with its
+  own end of turn; Hindi not checked). The hint may also make the words come sooner: check in
+  the next voice test before changing anything.
+- Speed, typed into the graph (12 Dec, 2 turns per effort, noisy): first words of the search
+  turn 7.4 s on "medium", 2.7 s "low", 2.4 s "none"; of "pehli wali kitne saal" 3.7, 3.4 and
+  2.8 s. Reasoning tokens were only 0-41 even on "medium". `evals/check_features.py` tests
+  `pick_features` in the API, not the agent's own pick of feature names (the `check_feature`
+  tool), so a lower effort for the agent needs its own check.
+- Level 5, step 3, part 1 (12 Dec): on a tool call with no words yet, `llm_node` yields "एक पल
+  रुकिए। " (or "One moment. ") and a `FlushSentinel`, because LiveKit's sentence tokenizer holds
+  back sentences under 20 characters. A `conversation_item_added` handler logs `time:` lines
+  (how soon the agent spoke after the user stopped, the graph's first words, the voice's first
+  audio). 3 checks in `evals/test_voice.py`, 39 in all, pass.
+- Fixed 12 Dec: the user's next run logged "failed to emit event conversation_item_added"
+  (`'AgentHandoff' object has no attribute 'metrics'`): LiveKit also adds a handoff item when
+  the session starts. The time log is now the class `TurnTimes` in `agent/voice.py`, which skips
+  every item that is not a `ChatMessage`; `test_turn_times` checks it (it fails without the
+  skip). 40 checks pass.
+- The agent's own feature pick (12 Dec, the user agreed): new `evals/check_agent_features.py`
+  runs the 194 cases of `feature_words.txt` through the agent's first LLM call (real system
+  prompt, tools, listing 777 open), 4 calls at a time. "medium" 190 of 194, "low" 179; median
+  1.9 s and 1.8 s a call, so the effort hardly changes the speed (the earlier 7.4 vs 2.7 s was
+  noise). "low" missed mostly Devanagari words ("नेविगेशन", "क्रूज", "ईएसपी"), which is how
+  Deepgram writes them. Both missed the trap "seat heater hai?" (picked Heater); "medium" also
+  picked "Heated Wing Mirror" for "heated seats?" and added "Audio System Remote Control" to
+  steering controls. About 7,100 tokens in a call, nearly all cached: at most $0.28 for both
+  runs, less with the cache. `make_llm(effort)` in `agent/graph.py` builds the LLM; the agent
+  stays on "medium". `read_cases` in `evals/check_features.py` reads the cases for both tests.
+- Voice test 3 (the user, 12 Dec, about 3 minutes): no wrong language ("Yes. Yes." came as
+  English). On tool turns the first audio (the wait words) came 3.1-3.2 s after the user
+  stopped: 0.6 s turn end, 0.9-1.2 s to the wait words, 0.6-1.5 s voice; before it was
+  4.7-6.1 s. Still 2 cut turns of 7 ("पहली वाली कितने kilometer" | "चली है?", "पहली वाली
+  course" | "select कर लो"); in the first, the cut turn had already said "एक पल रुकिए", so the
+  user heard it twice. "शनिवार को" said on Saturday 12 Dec: the agent read back "Saturday,
+  12 December 2026" (last time it asked "today or next?"), the user said "Yes. Yes.", and
+  request 27 was saved for today. That read-back was heard 7.6 s late: the agent paused 3 times
+  on noise ("resumed false interrupted speech"). The user asked what "wait a moment" is.
+- Voice test 4 (the user, 12 Dec, about 8 minutes, Gemini voice, 26 turns): search, "pehli
+  wali", compare of 3, "Mercury nahi, Mercedes" (14 found, cheapest 8082), specs (272 bhp,
+  3,498 cc), "airbags kitne" ("not in our data"), a visit (request 34: 8082, New Delhi,
+  12 Dec, checked in the table) and cutting in all worked. Agent spoke after the user stopped:
+  3.2-8.1 s, median about 5.4 s. The graph's first words: 1.3-2.4 s without a tool, 3.2-5.4 s
+  with one; Gemini's first audio 0.6-1.4 s. The slowest turns (7-8 s) had "resumed false
+  interrupted speech": the agent paused on noise, likely its own voice from the laptop
+  speakers. Still 5 cut turns; most were late words (the second sentence's words 1-1.5 s after
+  the speech ended), one a real 2.7 s pause. Found: (1) a new search ran with no budget
+  (Luxury, Mercedes): FR-4 says no search without a city and a budget, but the prompt asks
+  only for the city. (2) "शनिवार को" on a Saturday again saved today. (3) Kannada script once
+  ("हां, ಕೊಡೋದು"), taken as yes after the read-back. (4) "इसे हटा दो": there is no way to
+  cancel a demo request; the agent said so.
+- FR-4, fixed 12 Dec (the user agreed): the prompt in `agent/graph.py` now says to search only
+  when the chat has a city and a budget, to ask for the missing one first, and to keep the last
+  city and budget until the user changes them. Typed check, 4 chats: "Delhi mein luxury car"
+  and "Noida mein Swift" asked for the budget; after a 4 lakh search, "Mercedes ka batao"
+  searched with 400000 and offered a higher budget; no city asked for the city. A prompt rule,
+  not a code rule: if it slips, `max_price` could become required in `SearchFilters`.
+- Level 5, step 4 (12 Dec, the user agreed): the browser talks. `POST /voice-token` in
+  `agent/server.py` (a LiveKit pass for the room named after the session's UUID, 1 hour).
+  `web/index.html`: a "Talk" button and a consent dialog (FR-21), `livekit-client` 2.26.3 from
+  jsDelivr with an `integrity` hash. `web/app.js`: after "I agree" it joins the room, plays the
+  agent's voice, shows both sides' words (topic `lk.transcription`), and sends typed text to
+  the voice agent (`lk.chat`) while voice is on. 2 token checks in `evals/test_voice.py`, 41 in
+  all, pass. Checked in Chrome (Playwright, fake mic, no voice agent, so nothing paid): consent
+  first, "Not now" asks for no pass, "I agree" joins the room with the mic on, mute works, no
+  errors. A fake agent in the room found a bug: LiveKit names the agent as the sender of the
+  user's words too, so they showed as the bot's and ran together. Now `lk.transcribed_track_id`
+  (the user's mic track, which the agent sets) tells them apart; checked again: right.
+- Level 5, step 5 (12 Dec, the user asked): the screen over LiveKit RPC. `agent/voice.py`:
+  `connect_page` (not in console mode) waits for the visitor, registers `set_screen` (each
+  click or sort replaces the agent's screen) and asks the page for its screen (`get_screen`);
+  `Page.show` sends each change the tools make (`show_screen`), from the graph's worker thread
+  to LiveKit's event loop, in order (a lock). `web/app.js` answers `get_screen` and
+  `show_screen` and sends `set_screen` after each click or sort. 2 more checks in
+  `evals/test_voice.py` (screens in order, with the first RPC slower; a sort by km reaches the
+  next turn's screen note: "1. listing 24"); without the lock the first fails. 43 pass. In
+  Chrome with a fake agent (nothing paid): `get_screen` gave the page's screen, `show_screen`
+  drew 5 cards in 0.11 s (FR-12: 1 s), a sort by km sent `[24, 777, 561, 848, 828]`, a
+  shortlist click sent `[24]`, no errors. Not checked yet: the real agent in a real room
+  (`connect_page`), and a visit row with the room name.
+- Decided 12 Dec (the user): Gemini TTS first, Speechify the backup (`TTS_PROVIDERS=gemini,
+  speechify`, already so in the user's `.env`). In the voice tests Speechify's voice sounded
+  worse and it read our text less well. Changed in `.env.example`, the READMEs,
+  `agent/speech.py`, `pyproject.toml` comments and the plan. Gemini's price doubles on 1 Jan 2027.
+- Decided 12 Dec (the user): no wait words. Removed from `agent/voice.py`, its test and the
+  README; the plan's risk table says so. Tool turns are silent again until the answer
+  (4.7-6.1 s in voice test 2). 39 checks pass.
 
 ## Next: the user
 
@@ -176,6 +337,17 @@ broke on purpose", the user's own.
   tab clicks checked. The plan's `update_ui` row lists "go back".
 - [x] Restart `agent.server` (port 8001), so it runs the go-back fixes (12 Dec).
 - [ ] Level 4: break one thing on purpose, fix it without AI, and write it in `LEARNING.md`.
+- [ ] Speechify: the key hit its monthly spend cap (402). Raise the cap in Speechify's dashboard,
+  or keep Gemini until it resets on 1 Jan (then Gemini's price doubles too).
+- [ ] Listen to `evals/tts_samples/fallback_gemini.wav` (Gemini through LiveKit's plugin).
+- [ ] Level 5, step 1: with the API running, `uv run python -m agent.voice console`, and say
+  demo steps 2 and 3. Paid: Deepgram, gpt-6-luna, and Speechify credits or Gemini (Google AI
+  credits). The terminal logs your words, the screen changes and the reply.
+- [ ] Level 5 (without AI): tune `min_delay` in `agent/voice.py`, and write it in `LEARNING.md`.
+- [ ] Voice in the web app: restart `agent.server` (port 8001, for `/voice-token`), run
+  `uv run python -m agent.voice dev`, open http://127.0.0.1:8000, click "Talk". Paid like the
+  console test. Try: the demo search (cards appear), a sort by km by hand, "pehli wali kitne km
+  chali?" (24), and a visit.
 
 ## Next: Claude
 
@@ -184,17 +356,21 @@ broke on purpose", the user's own.
 - [ ] Week 4 (voice): replies must be Devanagari for the TTS; one typed reply was Roman, and one
   had a Gujarati word. Add a check for the script to the week-5 tests. Replies also have
   slashes ("MUV/SUV", "mileage/boot") and long dashes (—): check how the TTS reads them.
-- [ ] Week 4: LiveKit gives each room an ID; pass it to `run_turn` as the session ID.
-- [ ] Week 4: LiveKit's LangChain plugin passes the chat to the graph each turn, probably
-  without our tool results. Check it: the agent must still know the last search's listing IDs.
-  Try reasoning effort "low" for speed, and test the feature pick again with it. The agent
-  imports `api/` types, so its machine also needs `DATABASE_URL` set (or move the types).
-  The screen notes are SystemMessages inside the chat: check the plugin keeps them. Send each
-  screen change to the browser at once (RPC), not after the turn, for FR-12's 1 second.
-- [ ] Week 4: in LiveKit, build the TTS from `TTS_PROVIDERS` in the same order (LiveKit's
-  Speechify and Google plugins, and its fallback adapter); check the Google plugin takes
-  `gemini-3.8-flash-lite-tts` with `hi-in-csagent-10`; measure Deepgram's streaming speed; test
-  clip01 ("4 lakh") again.
+- [ ] Level 5 plan (agreed 12 Dec). Each voice test is paid: ask first.
+  - [x] 1. `agent/voice.py`: Deepgram, our graph through `llm_node`, Speechify (above).
+  - [x] 2. TTS from `TTS_PROVIDERS` with `FallbackAdapter`; Deepgram `language_hint`; the
+    clips streamed (above).
+  - [ ] 3. Turn-taking and time. [x] `time:` logs; wrong languages gone (voice test 3);
+    effort stays "medium"; wait words tried and removed (the user). [ ] Cut turns: the user
+    tunes `min_delay` (their Level 5 change). Each LLM call takes about 1.9 s and a tool turn
+    needs two, so 1.5 s to the first audio is out of reach with this model.
+  - [x] 4. Browser: consent note, "Talk" button, token endpoint, words in the chat (above).
+    [ ] The user's voice test in the web app with the real agent.
+  - [x] 5. Screen over RPC both ways (above). [ ] By voice: core check 2, and a visit row
+    with the room name (the page's `SESSION_ID`).
+  - [ ] 6. The whole demo story by voice; update the READMEs, this file and the plan's FR status.
+- [ ] The agent imports `api/` types, so its machine also needs `DATABASE_URL` set (or move the
+  types). Matters when the agent is hosted (week 6).
 
 ## Open decisions
 

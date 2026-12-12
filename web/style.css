@@ -201,3 +201,27 @@ td {
   border: 1px solid #bbb;
   border-radius: 6px;
 }
+
+/* Level 5: the mic button, full width under the chat. Red while the mic is on. */
+#mic {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+}
+
+#mic.on {
+  background: #c62828;
+  border-color: #c62828;
+  color: white;
+}
+
+#consent {
+  max-width: 420px;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+}
+
+#consent form {
+  display: flex;
+  gap: 8px;
+}

@@ -45,10 +45,28 @@
                  placeholder="Delhi mein 4 lakh tak ki CNG hatchback chahiye">
           <button>Send</button>
         </form>
+        <!-- Level 5: talk instead of typing (FR-1) -->
+        <button id="mic" type="button">Talk</button>
       </div>
     </aside>
   </div>
 
+  <!-- The mic starts only after "I agree" (FR-21) -->
+  <dialog id="consent">
+    <h2>Before the mic turns on</h2>
+    <p>Your voice goes to Deepgram, which turns it into text. The replies are spoken by Google
+      Gemini or Speechify. Audio is not saved.</p>
+    <p>This is a demo: please do not say your phone number, address or ID numbers.</p>
+    <form method="dialog">
+      <button value="agree">I agree</button>
+      <button value="cancel">Not now</button>
+    </form>
+  </dialog>
+
+  <!-- LiveKit's browser library, version pinned; integrity stops a changed file from running -->
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.js"
+          integrity="sha384-g+JnYDMRw2v8aUuqGfwPsYxX6Zm+G0OyBebeLZJV60vNdvpbiNvrywpMOVpM5j0b"
+          crossorigin="anonymous"></script>
   <script src="app.js"></script>
 </body>
 </html>

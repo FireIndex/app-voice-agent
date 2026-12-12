@@ -17,20 +17,24 @@ from api.check_feature import FEATURE_NAMES, pick_features
 WORDS_FILE = Path(__file__).parent / "feature_words.txt"
 
 
-def main() -> None:
+def read_cases() -> list[tuple[str, str]]:
+    """Each test line as (what the user says, the wanted Feature Name, "" for a trap)."""
     lines = [line.strip() for line in WORDS_FILE.read_text(encoding="utf-8").splitlines()]
-    cases = [line for line in lines if line and not line.startswith("#")]
+    cases = [line.partition("=") for line in lines if line and not line.startswith("#")]
+    return [(words.strip(), name.strip()) for words, _, name in cases]
+
+
+def main() -> None:
+    cases = read_cases()
     if len(sys.argv) > 1:  # each case costs one LLM call, so you can run just the first few
         cases = cases[: int(sys.argv[1])]
     misses = 0
-    for case in cases:
-        words, _, name = case.partition("=")
-        words, name = words.strip(), name.strip()
+    for words, name in cases:
         wanted = [name] if name else []  # nothing after "=": pick nothing
         # A typo on the right side would fail every run, so say so
         if name and name not in FEATURE_NAMES:
             misses += 1
-            print(f"BAD LINE  {case!r}: {name!r} is not in data/feature_names.txt")
+            print(f"BAD LINE  {words!r}: {name!r} is not in data/feature_names.txt")
             continue
         picked = pick_features(words)
         if picked == wanted:

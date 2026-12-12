@@ -6,9 +6,9 @@ The agent loop is a graph with two nodes:
 - llm: the LLM reads the chat. It either replies (then the turn ends), or asks for tool calls.
 - tools: runs those tool calls and adds each result to the chat, then the LLM reads them.
 
-The state is the chat. Before each user message, run_turn adds a note of the screen as the
+The state is the chat. Before each user message, turn_start adds a note of the screen as the
 user sees it (agent/screen.py), so "pehli wali" means the first listing on screen, even after
-a manual re-sort.
+a manual re-sort. run_turn runs a typed turn; agent/voice.py (Level 5) runs a spoken one.
 
 Run from the repo root, in two terminals:
     uv run uvicorn api.main:app     # first: the API that the tools call
@@ -45,8 +45,10 @@ How to reply:
 
 Facts come only from the tools:
 - Never guess a car, price, spec or feature. Say the listing ID whenever you talk about a car.
-- Search with search_listings, using exactly the limits the user gave. If the user gave no
-  city, ask for it first. Never loosen a limit on your own.
+- Search with search_listings, using exactly the limits the user gave. Search only when the
+  user has given a city and a budget in this chat; if one is missing, ask for it first in one
+  short question. Keep the last city and budget for later searches until the user changes
+  them. Never loosen a limit on your own.
 - A carmaker, model or feature that every car must have ("sirf Audi", "ABS aur sunroof wali")
   is a search limit too. Our feature lists can be incomplete: with no match, say no car in our
   data lists that feature, never that no car has it.
@@ -87,15 +89,22 @@ Safety:
 - Explain used-car words (first owner, make year, dealer, km driven) simply when asked.
 """
 
-llm = ChatOpenAI(
-    model=MODEL,
-    use_responses_api=True,  # with Chat Completions, gpt-6-luna allows tools only without reasoning
-    # The LLM now picks the feature names too: "medium" got 193 of 194 test cases, "low" 179
-    reasoning={"effort": "medium"},
-    max_retries=2,  # tries again up to 2 times after an error
-    timeout=30,  # seconds per attempt
-)
-llm_with_tools = llm.bind_tools(TOOLS)  # sends the tool schemas with every call
+
+def make_llm(effort: str):
+    """gpt-6-luna with our tools. effort is how much it reasons first: "none", "low", "medium"."""
+    llm = ChatOpenAI(
+        model=MODEL,
+        use_responses_api=True,  # with Chat Completions, gpt-6-luna allows tools only without reasoning
+        reasoning={"effort": effort},
+        max_retries=2,  # tries again up to 2 times after an error
+        timeout=30,  # seconds per attempt
+    )
+    return llm.bind_tools(TOOLS)  # sends the tool schemas with every call
+
+
+# The LLM picks check_feature's names itself. evals/check_agent_features.py, 12 Dec: "medium"
+# 190 of 194, "low" 179 (it missed Devanagari words, which voice brings), and both about 1.9 s
+llm_with_tools = make_llm("medium")
 
 
 def call_llm(state: MessagesState) -> dict:
@@ -120,20 +129,18 @@ def build_graph():
 graph = build_graph()
 
 
-def run_turn(
-    messages: list, user_text: str, screen: Screen, session_id: str
-) -> tuple[list, Screen]:
-    """One chat turn. Returns the whole chat and the screen after the turn.
+def turn_start(
+    messages: list, user_text: str, screen: Screen, session_id: str, send_to_screen
+) -> tuple[dict, dict]:
+    """The graph's input and config for one turn. The typed chat and the voice agent use it.
 
     messages is the chat so far, tool calls and results included. screen is what the user sees
-    now. The tools send their screen changes to the list below; they are applied in order once
-    the turn is over, so the screen in the config is the one from the start of the turn.
-    session_id goes with each visit request.
+    now. The tools call send_to_screen with each screen change. session_id goes with each visit
+    request.
     """
-    changes = []
     config = {
         "configurable": {
-            "send_to_screen": changes.append,
+            "send_to_screen": send_to_screen,
             "screen": screen,  # update_ui reads it: go_back needs a page to go back to
             "session_id": session_id,
         },
@@ -142,7 +149,20 @@ def run_turn(
     }
     # The screen note goes just before the user's words, so the newest note is the nearest
     new_messages = [SystemMessage(describe_screen(screen)), HumanMessage(user_text)]
-    result = graph.invoke({"messages": messages + new_messages}, config)
+    return {"messages": messages + new_messages}, config
+
+
+def run_turn(
+    messages: list, user_text: str, screen: Screen, session_id: str
+) -> tuple[list, Screen]:
+    """One typed chat turn. Returns the whole chat and the screen after the turn.
+
+    The screen changes are collected and applied in order once the turn is over, so the screen
+    in the config is the one from the start of the turn.
+    """
+    changes = []
+    graph_input, config = turn_start(messages, user_text, screen, session_id, changes.append)
+    result = graph.invoke(graph_input, config)
     for change in changes:
         screen = apply_change(screen, change)
     return result["messages"], screen

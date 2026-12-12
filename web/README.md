@@ -34,7 +34,27 @@ seen before (for "go back"; `goTo` in `app.js` and `go_to` in `screen.py` add on
   listing, compare page), and `app.js` draws it. Card data comes from the API (`/listings/{id}`,
   `/compare`).
 
-## Week 4
+## Voice (Level 5)
 
-The mic, with the consent note before it starts. The agent then runs in LiveKit, and screen
-changes reach the page at once over LiveKit RPC, not at the end of the turn.
+A third terminal runs the voice agent, which joins LiveKit Cloud (keys in `.env`):
+
+```bash
+uv run python -m agent.voice dev
+```
+
+Click "Talk". The consent note comes first, and the mic starts only after "I agree" (FR-21).
+Then `app.js` gets a LiveKit pass from the agent server (`POST /voice-token`), joins the room
+named after `SESSION_ID`, and turns the mic on. The voice agent joins the same room and greets.
+The button then mutes and unmutes the mic.
+
+- **The words:** the agent sends both sides' words as text streams (topic `lk.transcription`).
+  `lk.transcribed_track_id` says whose voice it was: our mic's track means the user. The user's
+  words come whole each time; the agent's reply comes in pieces, in time with its voice.
+- **Typing while voice is on:** the message goes to the voice agent (topic `lk.chat`), so there
+  is one chat. Without voice it goes to `POST /chat` as before.
+- **The screen, both ways (LiveKit RPC):** when the agent joins, it asks for the screen
+  (`get_screen`), so results from typed chat count. Each change its tools make comes at once
+  (`show_screen`), before the reply is spoken (FR-12). Each click or sort goes to the agent
+  (`set_screen`), so after a sort by km "pehli wali" is the first card on screen.
+- `livekit-client` 2.26.3 comes from jsDelivr with an `integrity` hash, so a changed file does
+  not run. A new version needs a new hash.

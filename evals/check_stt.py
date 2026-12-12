@@ -1,6 +1,6 @@
 """Send the voice test clips to Deepgram speech-to-text and print what it heard.
 
-Run from the repo root:   uv run python evals/check_stt.py
+Run from the repo root:   uv run python -m evals.check_stt
 
 Put the clips in one folder per speaker, for example evals/voice_clips/male-adult/clip01.m4a
 (see evals/voice_clips/README.md). Costs about $0.006 per minute of audio (Deepgram credit).
@@ -13,17 +13,10 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
+from agent.speech import KEY_TERMS  # the same words the voice agent gives Deepgram
+
 CLIPS_DIR = Path(__file__).parent / "voice_clips"
 AUDIO_TYPES = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".flac"}
-
-# Words our users say. Deepgram then spells them our way ("CNG", not "सीएनजी").
-# Do not put the clips' own sentences here: then the test would prove nothing.
-KEY_TERMS = [
-    "CNG", "petrol", "diesel", "electric", "hatchback", "sedan", "SUV", "automatic", "manual",
-    "lakh", "hazaar", "km", "owner", "Maruti", "Hyundai", "Tata", "Alto 800", "Wagon R", "Swift",
-    "Delhi", "Noida", "Gurugram", "Ghaziabad",
-    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
-]  # fmt: skip
 
 # What each clip should say: the recording script in evals/voice_clips/README.md
 EXPECTED = {

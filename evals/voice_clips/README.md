@@ -9,8 +9,15 @@ Put each speaker's clips in their own folder, named `clip01` to `clip05`, for ex
 `male-adult/clip01.m4a` (wav, mp3, m4a, ogg or webm all work).
 Say each line once, at normal speed, the way you would say it to a person.
 
-Run the test from the repo root: `uv run python evals/check_stt.py`. It sends every clip to
+Run the test from the repo root: `uv run python -m evals.check_stt`. It sends every clip to
 Deepgram and prints what it heard.
+
+`uv run python -m evals.check_stt_stream` sends each clip the way the voice agent does: live,
+at speaking speed, with the agent's own settings (`make_stt` in `agent/speech.py`). It also
+prints the language Deepgram named and how soon the last words came after the speech ended.
+On 12 Dec, with `language_hint` Hindi and English, all 7 clips came out right, every part
+named Hindi, and the last words came within about 0.5 s. Live, numbers come as words
+("चार लाख"), which the LLM reads fine.
 
 | Clip | Say exactly | Must come out right |
 | --- | --- | --- |
@@ -40,7 +47,7 @@ so it was dropped.
 
 What we learned:
 
-- **Use "multi" mode with key terms** (`KEY_TERMS` in `check_stt.py`). Without "owner" in the
+- **Use "multi" mode with key terms** (`KEY_TERMS` in `agent/speech.py`). Without "owner" in the
   key terms, "multi" heard "hour". Monolingual "hi" got "owner" right but wrote "CNG" as
   "सी एन जी".
 - Deepgram writes amounts the way the speaker said them ("चार लाख"), so the LLM gets the right
@@ -67,6 +74,8 @@ What we learned (6 Dec 2026):
 - Deepgram's Hindi voices could be understood but did not sound good: one lisped, one sounded
   like reading a script and shouting.
 - Gemini 3.8 Flash-Lite TTS with the voice `hi-in-csagent-10` sounds right. The first audio
-  came after 0.6 to 1.1 s. Its price doubles on 1 Jan 2027, so it is the backup.
+  came after 0.6 to 1.1 s. Its price doubles on 1 Jan 2027, so it was first the backup. Since
+  12 Dec it is the first choice: in the voice tests the user liked it more than Speechify.
 - Speechify (`simba-3.5`, Hindi voice `ishita`): the user found the voice good, and it has free
-  credits, so it is the first choice. The first audio came after 0.4 to 1.3 s.
+  credits, so it was first the first choice. The first audio came after 0.4 to 1.3 s. Since
+  12 Dec it is the backup: in the voice tests it sounded worse and read our text less well.

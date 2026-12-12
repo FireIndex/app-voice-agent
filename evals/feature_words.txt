@@ -1,5 +1,6 @@
 # Test cases for the LLM's feature pick (pick_features in api/check_feature.py).
 # Run them:   uv run python -m evals.check_features
+# The agent picks names itself too:   uv run python -m evals.check_agent_features medium
 # One per line:   what the user says = the Feature Name the LLM must pick
 # Nothing after "=" is a trap: the LLM must pick no name. Lines that start with # are skipped.
 # These lines started as your Level 2 synonyms.

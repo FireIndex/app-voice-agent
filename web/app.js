@@ -4,11 +4,14 @@
 // - a manual sort or click changes it here at once,
 // - every chat message sends it to the agent, so "pehli wali" means the first card on screen,
 // - the agent's reply brings the new screen (after a search, a shortlist change, ...).
+// Level 5: the "Talk" button connects to the voice agent through LiveKit (the end of this file).
 
 // Full addresses, so the page works from any local server (port 8000, or VS Code Live Server)
 const API_URL = "http://127.0.0.1:8000"; // api/main.py: listing data
 const AGENT_URL = "http://127.0.0.1:8001"; // agent/server.py: the chat
 const SESSION_ID = crypto.randomUUID(); // a new chat every time the page opens
+let room = null; // Level 5: the LiveKit room while voice is on
+let agentIdentity = null; // the voice agent in that room, once it has asked for the screen
 const NOT_IN_DATA = "Not in our data";
 
 let screen = {
@@ -256,6 +259,7 @@ document.addEventListener("click", (event) => {
   if (action === "add" && !screen.shortlist.includes(id)) screen.shortlist.push(id);
   if (action === "remove") screen.shortlist = screen.shortlist.filter((saved) => saved !== id);
   render();
+  sendScreenToAgent();
 });
 
 // The value each sort compares. Year is negative, so the newest comes first.
@@ -273,6 +277,7 @@ document.addEventListener("change", (event) => {
   // Ties go by listing ID, as in the API, so the order never jumps
   screen.results = [...screen.results].sort((a, b) => value(listings[a]) - value(listings[b]) || a - b);
   render();
+  sendScreenToAgent();
 });
 
 // ---------- The chat ----------
@@ -299,6 +304,11 @@ document.querySelector("#chat-form").addEventListener("submit", async (event) =>
 
   addMessage("user", text);
   input.value = "";
+  if (room) {
+    // Voice is on: the voice agent answers, by voice and in the chat, so there is one chat
+    await room.localParticipant.sendText(text, { topic: "lk.chat" });
+    return;
+  }
   input.disabled = true;
   const reply = addMessage("bot", "...");
   const start = performance.now();
@@ -325,5 +335,108 @@ document.querySelector("#chat-form").addEventListener("submit", async (event) =>
   input.focus();
 });
 
-addMessage("bot", "नमस्ते! किस city में और कितने budget तक की गाड़ी चाहिए?");
+// ---------- Voice (Level 5): talk to the agent through LiveKit ----------
+//
+// "Talk" shows the consent note (FR-21). After "I agree", the page gets a LiveKit pass from
+// the agent server and joins the room named after this session. The voice agent
+// (agent/voice.py) joins it too. Both sides' words come back as text and appear in the chat.
+
+const voiceMessages = {}; // a piece of speech's ID -> its message in the chat
+
+async function startVoice() {
+  const response = await fetch(`${AGENT_URL}/voice-token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: SESSION_ID }),
+  });
+  if (!response.ok) throw new Error(`the agent server answered ${response.status}`);
+  const { url, token } = await response.json();
+
+  room = new LivekitClient.Room();
+  // The agent's voice: play it as soon as it arrives
+  room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
+    if (track.kind === "audio") document.body.append(track.attach());
+  });
+  room.on(LivekitClient.RoomEvent.Disconnected, () => {
+    room = null;
+    agentIdentity = null;
+    showMic();
+  });
+  room.registerTextStreamHandler("lk.transcription", showVoiceWords);
+  // The agent asks for the screen when it joins: the page may show typed results already
+  room.registerRpcMethod("get_screen", async (call) => {
+    agentIdentity = call.callerIdentity;
+    return JSON.stringify(screen);
+  });
+  // The agent's tools changed the screen: show it at once, not after the reply (FR-12)
+  room.registerRpcMethod("show_screen", async (call) => {
+    screen = JSON.parse(call.payload);
+    render();
+    return "ok";
+  });
+  await room.connect(url, token);
+  await room.localParticipant.setMicrophoneEnabled(true);
+}
+
+// The browser owns the screen (Level 4), so after a click or sort the voice agent gets it too.
+// Then "pehli wali" means the first card on screen, even after a manual re-sort.
+function sendScreenToAgent() {
+  if (agentIdentity === null) return; // voice is off, or the agent has not joined yet
+  room.localParticipant
+    .performRpc({ destinationIdentity: agentIdentity, method: "set_screen", payload: JSON.stringify(screen) })
+    .catch((error) => console.warn(`The agent did not take the screen: ${error.message}`));
+}
+
+// One text stream: the user's words (from Deepgram) or the agent's reply as it is spoken.
+// The agent sends both, so the sender does not tell them apart. "lk.transcribed_track_id"
+// does: it names the voice the words came from, our mic or the agent's.
+async function showVoiceWords(reader) {
+  const id = reader.info.attributes["lk.segment_id"];
+  const mic = room.localParticipant.getTrackPublication(LivekitClient.Track.Source.Microphone);
+  const fromUser = reader.info.attributes["lk.transcribed_track_id"] === mic?.trackSid;
+  if (!voiceMessages[id]) voiceMessages[id] = addMessage(fromUser ? "user" : "bot", "");
+  const message = voiceMessages[id];
+  if (fromUser) {
+    message.textContent = await reader.readAll(); // each stream has all the words so far
+  } else {
+    for await (const piece of reader) {
+      message.textContent += piece; // the reply comes in pieces, in time with the voice
+      scrollChatToEnd();
+    }
+  }
+  scrollChatToEnd();
+}
+
+// The button says what a click will do. Red while the mic is on.
+function showMic() {
+  const mic = document.querySelector("#mic");
+  const micOn = room !== null && room.localParticipant.isMicrophoneEnabled;
+  if (room === null) mic.textContent = "Talk";
+  else mic.textContent = micOn ? "Mic on: click to mute" : "Mic off: click to talk";
+  mic.classList.toggle("on", micOn);
+}
+
+document.querySelector("#mic").addEventListener("click", async () => {
+  if (room === null) {
+    document.querySelector("#consent").showModal(); // the mic waits for "I agree"
+    return;
+  }
+  await room.localParticipant.setMicrophoneEnabled(!room.localParticipant.isMicrophoneEnabled);
+  showMic();
+});
+
+document.querySelector("#consent").addEventListener("close", async (event) => {
+  if (event.target.returnValue !== "agree") return;
+  try {
+    await startVoice();
+  } catch (error) {
+    addMessage("bot", `Voice error: ${error.message}. Is the agent server running at ${AGENT_URL}?`)
+      .classList.add("error");
+    if (room) room.disconnect();
+    room = null;
+  }
+  showMic();
+});
+
+addMessage("bot", "नमस्ते! किस city में और कितने budget तक की गाड़ी दिखाऊँ?");
 render();

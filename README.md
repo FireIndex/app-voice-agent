@@ -19,7 +19,7 @@ agent with tools) are done. Demo target: 17 January 2027.
 | Agent logic | LangGraph, through LiveKit's LangChain plugin |
 | LLM | OpenAI gpt-6-luna (model set in `.env`) |
 | Speech-to-text | Deepgram Nova-3 in "multi" mode |
-| Text-to-speech | Speechify (voice `ishita`), Gemini TTS as the backup; order in `TTS_PROVIDERS` |
+| Text-to-speech | Gemini TTS (voice `hi-in-csagent-10`), Speechify as the backup; order in `TTS_PROVIDERS` |
 | Backend | FastAPI |
 | Database | Postgres with pgvector |
 | Tracing | Langfuse |

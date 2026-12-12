@@ -28,8 +28,31 @@
   - `server.py` (Level 4): `POST /chat` for the web app. It takes the user's words and the
     screen, calls `run_turn`, and returns the reply and the new screen. Each session's chat is
     kept in memory. Run: `uv run uvicorn agent.server:app --port 8001` (see `web/README.md`).
+    Level 5: `POST /voice-token` gives the browser a LiveKit pass for one room only, the one
+    named after its session ID (a UUID, checked).
   - In the terminal, without the web app: `uv run uvicorn api.main:app`, then
     `uv run python -m agent.graph`. It prints each tool call, the start of each result, the
     screen when it changes and the time of each turn.
-- **Week 4 (Level 5):** the same agent inside LiveKit, with Deepgram speech-to-text and
-  Speechify text-to-speech, with Gemini as the backup (the order is `TTS_PROVIDERS` in `.env`).
+- **Week 4 (Level 5):** the same agent inside LiveKit Agents, by voice.
+  - `speech.py`: Deepgram speech-to-text (Nova-3, "multi", `KEY_TERMS`) and the voices, with
+    the settings our tests picked: Gemini TTS, and Speechify as the backup. `TTS_PROVIDERS` in
+    `.env` sets the order, and LiveKit's `FallbackAdapter` lets the next voice speak when one
+    fails. Gemini needs API version `v1beta`, which `make_gemini` sets.
+  - `voice.py`: the LiveKit session. Silero VAD (on this computer) hears when you speak. After
+    `min_delay` seconds of silence your turn ends, and your voice stops the agent's speech.
+    `CarAgent.llm_node` runs our graph for each turn and passes on only the LLM's words, as they
+    come. LiveKit's LangChain plugin is not used: it sends the graph only the words of the chat
+    (the tool results are lost), and it would speak the tools' JSON too. `CarAgent` keeps the
+    whole chat and the screen, like `server.py`. The room name is the session ID. In the web
+    app the screen goes both ways over LiveKit RPC: `connect_page` takes the page's screen when
+    the agent joins, `set_screen` takes each click or sort, and `Page.show` sends each change
+    the tools make at once, in order (the tools run in a worker thread, so it hands the RPC to
+    LiveKit's event loop). Preemptive
+    generation is off, so a half sentence never runs a tool; `record=False`, so no audio is
+    uploaded.
+  - Run (the API must run too): `uv run python -m agent.voice console`, then talk through this
+    computer's mic and speakers. With headphones, the agent does not hear itself. For the web
+    app, `uv run python -m agent.voice dev` joins LiveKit Cloud and waits for visitors. Each turn is logged: your words, screen changes, the reply,
+    and the times (`time:` lines): how soon the agent spoke after you stopped, the graph's
+    first words, the voice's first audio. Checks with a fake LLM:
+    `uv run pytest evals/test_voice.py`.
