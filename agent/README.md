@@ -14,9 +14,10 @@
     if it asks for tool calls, `tools` runs them and the LLM reads the results, until it replies.
     The system prompt holds the rules from the plan (never loosen a limit, "not in our data",
     no price or condition judgment, no loans, no ID details, no answer at all off topic, only a
-    friendly sentence back to cars and challans, read back a visit before saving it, Hindi
-    replies in Devanagari even when speech-to-text wrote the user's Hindi in Bengali or Telugu
-    script) and today's date, so "Saturday ko" becomes an exact date. Its challan rules: one vehicle,
+    friendly sentence back to cars and challans, read back a visit before saving it, a feature
+    in a search only when the user clearly names it, Hindi replies in Devanagari even when
+    speech-to-text wrote the user's Hindi in Bengali or Telugu script, English for an English
+    message) and today's date, so "Saturday ko" becomes an exact date. Its challan rules: one vehicle,
     licence or challan number per check, never ask for the licence number, say a licence number
     only by its last 4 characters, a number heard without its state code (UP, DL) is read back
     and asked for, never guessed, and no paying or contesting (the official e-challan website

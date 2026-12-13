@@ -25,8 +25,7 @@ story passed steps 1-7 (step 8's "हाँ" was misheard, so the agent asked ag
 checks now run typed by script (`evals/check_core.py`): 10 of 10 pass. Later on 13 Dec: Krisp
 voice isolation against background voices and noise, and the demo plate is now UP14X8705. Since
 13 Dec the user does no more "without AI" tasks. Next: Level 6 (week 5), whose plan waits for
-the user's yes (below, "Next: Claude"); a restart of the voice worker (`min_delay` 1.0, the
-script rule); the user's own voice test.
+the user's yes (below, "Next: Claude"); the user's own voice test.
 
 ## Done
 
@@ -544,6 +543,25 @@ script rule); the user's own voice test.
     Devanagari. Typed with the real agent (9 calls): the Bengali, Telugu and Kannada lines from
     the voice tests got Devanagari replies; English still got English. After the rule,
     `evals/check_core.py`: 10 of 10 pass (47 LLM calls).
+- `min_delay` 1.0 by voice (13 Dec, after the user's restart at 14:35; about $0.05): the same 7
+  recorded lines, no TV. No line was cut: each got one turn (at 0.5 and 0.7, 3-4 of 7 were
+  cut). The agent starts about 0.5 s later than at 0.5: it spoke 2.2-4.1 s after a line
+  without a tool, 7.8-10.2 s after a search. Deepgram still wrote 2 lines in Telugu script; every
+  reply was Devanagari, so the script rule works by voice. Found: clip01 is misheard again
+  ("Delhi మేచర్ లాక్ తో", no "चार"), and the agent read "लाक" as lock and added Central Locking to
+  the search, which the user never asked for (so listing 777 was missing).
+- Prompt fixes after that run (13 Dec, the user said yes; typed with the real agent, about 30
+  calls in all):
+  - A feature only when the user clearly names it: a misheard word ("लाक" with no number) is
+    never one; unsure, ask once, and if the answer does not name it, search without it. The
+    misheard clip01 words now get one question, then "चार लाख तक" searches with no feature:
+    777, 561, 24 (the demo search). "central locking wali" and then "ABS bhi" still search with
+    both features (76, then 46 cars).
+  - The script rule also covers repeating the user's words: once the agent quoted a Telugu word
+    back ("मేచర్ लॉक"); now it writes "मेचर लॉक".
+  - Each message decides the language: in one run an English message in a Hindi chat got a
+    Devanagari reply; now the prompt says an English message gets English even in a Hindi chat.
+  - `evals/check_core.py`: 10 of 10 pass (47 LLM calls).
   - Krisp: about 21 of the 100 free minutes are used, some by Claude's test scripts running
     twice by mistake.
 
@@ -597,12 +615,13 @@ script rule); the user's own voice test.
 - [x] Level 5, step 1: `uv run python -m agent.voice console` (voice tests 2-4, 12 Dec).
 - [x] Restart `agent.server` and `agent.voice dev` for the off-topic rule, the new plate, the
   Krisp filter, the word rule and `min_delay` 0.7 (the user, 13 Dec; then the TV run).
-- [ ] Restart `agent.server` and `agent.voice dev` once more (Ctrl+C, then the same command)
-  for the script rule (Hindi in Bengali or Telugu script gets a Devanagari reply) and
-  `min_delay` 1.0.
+- [x] Restart `agent.server` and `agent.voice dev` for the script rule and `min_delay` 1.0
+  (the user, 13 Dec, 14:35).
+- [ ] Restart `agent.server` and `agent.voice dev` (Ctrl+C, then the same command) for the
+  prompt fixes made after 14:35: features only when named, no other script even when repeating
+  the user's words, English for an English message.
 - [x] Decide `min_delay` (the user, 13 Dec): 1.0. 0.7 still cut 3-4 of the 7 recorded lines at
-  their 0.7-0.9 s pauses; 1.0 waits for them, and every reply comes about 0.3 s later. Not
-  measured by voice yet.
+  their 0.7-0.9 s pauses. Measured by voice: at 1.0 none of the 7 was cut (above).
 - [ ] Your own voice test in the web app (the 13 Dec runs used recorded and made-up voices):
   the line-by-line script is in core check 1 (`evals/core/core_checks.md`), plus the challan
   check and the PM question. Paid: Deepgram, gpt-6-luna and the voice.
@@ -640,7 +659,7 @@ script rule); the user's own voice test.
   - [ ] 3. Turn-taking and time. [x] `time:` logs; wrong languages gone (voice test 3);
     effort stays "medium"; wait words tried and removed (the user); background noise: Krisp
     voice isolation and `min_words` 1 (13 Dec). [x] Cut turns: `min_delay` 1.0 (the user chose
-    it on 13 Dec, after 0.5 and 0.7 cut the 7 recorded lines; not measured by voice yet). Each LLM call takes about 1.9 s and a tool turn
+    it on 13 Dec, after 0.5 and 0.7 cut the 7 recorded lines; at 1.0 none was cut). Each LLM call takes about 1.9 s and a tool turn
     needs two, so 1.5 s to the first audio is out of reach with this model.
   - [x] 4. Browser: consent note, "Talk" button, token endpoint, words in the chat (above).
     [x] The voice test in the web app with the real agent (13 Dec, automated).
