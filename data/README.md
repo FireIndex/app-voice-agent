@@ -6,7 +6,7 @@ Nothing is edited by hand, so the database can be rebuilt at any time.
 ## Files in `data/raw/` (not committed)
 
 Download from the [Used Cars Dataset on Kaggle](https://www.kaggle.com/datasets/sukritchatterjee/used-cars-dataset-cardekho).
-Never use the dataset's images: the app uses placeholders.
+Never use the dataset's images: the app draws its own car pictures (`web/cars.js`).
 
 | File | Used? |
 | --- | --- |

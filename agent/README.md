@@ -14,11 +14,14 @@
     The system prompt holds the rules from the plan (never loosen a limit, "not in our data",
     no price or condition judgment, no loans, no ID details, read back a visit before saving it)
     and today's date, so "Saturday ko" becomes an exact date.
-  - `screen.py` (Level 4): what the browser shows (`Screen`: page, results in on-screen order,
-    sort, open listing, compare, shortlist, and the pages seen before, for "go back") and
-    `apply_change`, which changes it. Only a new page is added to that history. Before each
-    user message, a note of the screen goes into the chat, so "pehli wali" means the first
-    listing on screen, even after a manual re-sort (FR-9).
+  - `screen.py` (Level 4): what the browser shows (`Screen`: the page, from "home" on; the
+    search behind the results, with its limits, `sort_by` and `page_number`; how many it found;
+    the results in on-screen order; the open listing, compare, shortlist, and the pages seen
+    before, for "go back") and `apply_change`, which changes it. Only a new page is added to
+    that history. Before each user message, a note of the screen goes into the chat, so
+    "pehli wali" means the first listing on screen, even after a manual re-sort (FR-9). The
+    note shows the search's limits in `search_listings`' own words, so "kam chali hui pehle"
+    or "aur dikhao" is the same search with `sort_by` or the next `page_number`.
   - The screen changes: `search_listings` shows its results, `compare_listings` opens the
     compare page, and `update_ui` opens a listing, changes the shortlist, goes to a page or
     goes back. The tools send each change to `send_to_screen`, a function the caller puts in

@@ -1,6 +1,6 @@
 # Status
 
-Updated 12 Dec 2026. Update this file at the end of every work session.
+Updated 13 Dec 2026. Update this file at the end of every work session.
 
 **Where we are:** all week-1 work and Level 2 are done before week 1 starts (the build runs
 7 Dec 2026 to 17 Jan 2027). The stack is chosen: OpenAI `gpt-6-luna` (LLM), Deepgram
@@ -15,7 +15,10 @@ broke on purpose", the user's own. Level 5 (voice): the user agreed to the 6-ste
 12 Dec (below, "Next: Claude"). Steps 1-5 are built and committed (12 Dec): `agent/voice.py`
 runs our graph in LiveKit (console tests by the user passed), the web app talks ("Talk", the
 consent note) and the screen goes both ways over LiveKit RPC (checked with a fake agent). Next:
-the user's voice test in the web app, then step 6 and the user's `min_delay` change.
+the user's voice test in the web app, then step 6 and the user's `min_delay` change. Also on
+12-13 Dec, at the user's request, the web app got a new look (a header, a full-width home page,
+a floating chat, drawn car pictures), 24 cars a page and a sort over every match (below, not
+committed).
 
 ## Done
 
@@ -305,9 +308,58 @@ the user's voice test in the web app, then step 6 and the user's `min_delay` cha
 - Decided 12 Dec (the user): no wait words. Removed from `agent/voice.py`, its test and the
   README; the plan's risk table says so. Tool turns are silent again until the answer
   (4.7-6.1 s in voice test 2). 39 checks pass.
+- Web app redesign (12 Dec, the user asked: a clean look like ElevenLabs or Sarvam, a floating
+  chat like Copilot, more than 5 listings, sort by km and the like, car pictures, and a card
+  platform that can later hold a challan check):
+  - Search: 24 listings a page (`page_number`), and `sort_by` (`price`, `price_high`, `km`,
+    `year`) sorts every match, not only the cars on screen. The LLM uses both ("kam chali hui
+    pehle", "aur dikhao"): the screen note now shows the search's limits, and the prompt says
+    to search again with them. `Screen` holds the search and `total_found`, starts on the new
+    "home" page, and has no `sorted_by`. A manual sort or page change runs the search again in
+    the API. `get_listing` also returns `model` and `variant`. 47 checks pass.
+  - Web: numbered cards with a drawn car (`web/cars.js`: 6 shapes by body type, 8 paints by
+    model; never the dataset's images), a floating chat with suggestion chips and typing dots,
+    an orb that follows the voice agent's state (`lk.agent.state`), and a button that ends
+    voice. Fonts from Google Fonts.
+  - The user's review (13 Dec): the car pictures, the chat and the card grid are good; the
+    left menu should be a header, the look more luxury, and the home page below the hero was
+    weak. So: a sticky header (Home, Cars, Compare, "Challan check: soon", a shortlist button
+    with the saved cars' pictures for FR-12, "Talk"), a full-width hero that fits the first
+    screen, and below it the numbers with the carmakers moving past, browse by body type
+    (counts from the API, a click searches all four cities without the agent), how a chat
+    goes, a black luxury shelf (35 cars from Mercedes-Benz, BMW, Audi, ...; those makers get
+    classic paints) and the challan card, then a footer. Big headings mix a bold sans with an
+    italic serif (Instrument Serif). The chat starts folded, so the hero runs edge to edge.
+    Checked in Chrome at 1440, 1024 and 390 px wide: no browser errors.
+  - The design guide (the user asked, 13 Dec): `web/DESIGN.md` has the whole style (colours,
+    type, spacing, every part, motion, small screens, rules, and how to add a page such as
+    the challan check).
+  - Fixed 13 Dec: on the user's phone (Safari, `http://192.168.2.129:5500/web`) only the header
+    and footer showed, and the page did not scroll. `crypto.randomUUID` exists only on https
+    and localhost pages, so `app.js` stopped at its first lines; also the API and agent
+    addresses were fixed to 127.0.0.1, which on a phone is the phone. Now the session ID falls
+    back to random bytes, both addresses use the page's own host, both servers allow home
+    network addresses (CORS: 192.168, 10, 172.16-31; other sites stay blocked), "Talk" says
+    voice needs https, and the CSS has Safari's `-webkit-` blur and fade. Phone steps in
+    `web/README.md`. Checked in Chrome on a non-localhost address at phone size: the whole page
+    draws and scrolls, no errors; before the fix it showed the same error as the phone.
+  - Checked in Chrome (Playwright, the API on a test port, a fake chat): every page draws, no
+    browser errors, also at phone width. The demo search sorted by km by hand gives 24 first
+    (core check 2); New Delhi up to 4 lakh gives 73 cars on 4 pages. Two real typed turns
+    (gpt-6-luna, about 6 calls): "Delhi mein 4 lakh tak ki gaadi dikhao" found 73 (8359
+    first); "Kam chali hui pehle dikhao" searched again with `sort_by` km: 1699, 24, 777. Turns
+    took 5.4-5.7 s.
+  - Plan doc: FR-7 (24 a page, other orders), FR-13 (home), the tools table, and drawn car
+    pictures instead of placeholders. Core checks 1 and 5 updated.
 
 ## Next: the user
 
+- [ ] On the phone: restart the API and `agent.server` with `--host 0.0.0.0` (steps in
+  `web/README.md`), allow Python on private networks when Windows asks, and open
+  http://192.168.2.129:8000. Typing works there; voice needs https.
+- [ ] Restart the API and `agent.server` (and `agent.voice dev` for voice): the running ones
+  have the old code, so the new page would get 422 errors on a sort. Then look at the new web
+  app and say what to change.
 - [ ] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`: are "4 लाख",
   "listing 777" and "2.2 लाख" spoken right?
 - [x] Restart the API (`uv run uvicorn api.main:app`), start `agent.server` on port 8001, and
@@ -376,3 +428,7 @@ the user's voice test in the web app, then step 6 and the user's `min_delay` cha
 
 - By week 6: hosting the web app and API. The plan says Google Cloud Run, which needs a Google
   Cloud account with billing. A VPS is the other option.
+- Challan check by voice (the user's later feature): the menu and home show it as "coming
+  soon". A vehicle number or driving licence number is personal data, and the plan's safety
+  rules say never to ask for or accept ID details, so its rules (what to accept, what to keep)
+  need a decision first. Where the challan data comes from is open too.

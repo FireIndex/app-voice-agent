@@ -22,8 +22,10 @@ web app (`web/`) at http://127.0.0.1:8000.
 
 - `search_listings` (Level 3): every limit the user gave becomes a SQL condition, so no car
   outside a limit comes back. Limits: city, `max_price`, `body_type`, `fuel`, `transmission`,
-  `min_year`, `max_km`, `max_owners`, `carmaker`, `model` and `features`. Cheapest first, at
-  most 5, plus `total_found`. Only the demo subset is searched. The city must be one of New
+  `min_year`, `max_km`, `max_owners`, `carmaker`, `model` and `features`. 24 listings a page
+  (`page_number`, from 1), plus `total_found` and `total_pages`. Cheapest first, unless
+  `sort_by` asks for `price_high`, `km` (lowest first) or `year` (newest first); each order
+  sorts every match, not only one page. Only the demo subset is searched. The city must be one of New
   Delhi, Noida, Gurgaon and Ghaziabad. `city`, `fuel`, `body_type`, `carmaker` and `model` take
   one value or more ("CNG ya petrol": `?fuel=CNG&fuel=Petrol`). `transmission` takes one,
   because "manual ya automatic" means no limit. An unknown limit gets a 422 error instead of
@@ -32,7 +34,8 @@ web app (`web/`) at http://127.0.0.1:8000.
   in `data/`): "sirf Audi" is `?carmaker=Audi`, "Swift" is `?model=Maruti Swift`. `features`
   is a SQL condition too, so every car found has all of them, not only some of the 5 shown:
   `?features=Anti Lock Braking System&features=Sun Roof` finds 36 in New Delhi.
-- `get_listing` (Level 3): one listing with its car's specs and features. Spec questions
+- `get_listing` (Level 3): one listing with its car's model, variant, specs and features. The
+  web app's cards and pictures use it too. Spec questions
   (mileage, seats) are answered from it. An empty spec (`null`) means "not in our data".
 - `compare_listings` (Level 3): 2 or 3 listings as side-by-side rows, plus the features that
   only some of them list. `notes` tells the agent what it must say, for example "our data shows

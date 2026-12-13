@@ -36,13 +36,40 @@ def ids(result: dict) -> list[int]:
 def test_search_demo_story():
     result = search(DEMO_SEARCH | {"max_km": 70000})  # core check 1
     assert result["total_found"] == 5
+    assert (result["page_number"], result["total_pages"]) == (1, 1)
     assert ids(result) == [777, 561, 24, 848, 828]
 
 
-def test_search_cheapest_first_at_most_5():
+def test_search_shows_every_match_up_to_24():
     result = search(DEMO_SEARCH)  # the demo story without the km limit
     assert result["total_found"] == 12
-    assert ids(result) == [131, 259, 777, 167, 885]
+    assert len(result["listings"]) == 12
+    assert ids(result)[:5] == [131, 259, 777, 167, 885]  # cheapest first
+
+
+def test_search_pages_of_24():
+    # "Delhi mein 4 lakh tak": 73 cars, so 4 pages. No car is on two pages.
+    limits = {"city": "New Delhi", "max_price": 400000}
+    pages = [search(limits | {"page_number": number}) for number in [1, 2, 3, 4]]
+    assert [page["total_found"] for page in pages] == [73, 73, 73, 73]
+    assert [page["total_pages"] for page in pages] == [4, 4, 4, 4]
+    assert [len(page["listings"]) for page in pages] == [24, 24, 24, 1]
+    all_ids = [listing_id for page in pages for listing_id in ids(page)]
+    assert len(set(all_ids)) == 73
+    prices = [car["listed_price"] for page in pages for car in page["listings"]]
+    assert prices == sorted(prices)  # cheapest first across the pages too
+
+
+def test_search_sort_orders():
+    # Core check 2: the demo story by km. Each order sorts every match, not only one page.
+    by_km = search(DEMO_SEARCH | {"max_km": 70000, "sort_by": "km"})
+    assert ids(by_km) == [24, 777, 561, 848, 828]
+
+    years = [car["make_year"] for car in search(DEMO_SEARCH | {"sort_by": "year"})["listings"]]
+    assert years == sorted(years, reverse=True)  # newest first
+    result = search({"city": "Noida", "sort_by": "price_high"})
+    prices = [car["listed_price"] for car in result["listings"]]
+    assert prices == sorted(prices, reverse=True)  # most expensive first
 
 
 def test_search_max_owners():
@@ -76,7 +103,7 @@ def test_search_two_cities():
     # The demo story in New Delhi and Noida: the 5 Delhi cars plus Noida's 807 and 107
     result = search(DEMO_SEARCH | {"city": ["New Delhi", "Noida"], "max_km": 70000})
     assert result["total_found"] == 7
-    assert ids(result) == [777, 807, 561, 24, 848]  # cheapest first, both cities mixed
+    assert ids(result) == [777, 807, 561, 24, 848, 828, 107]  # cheapest first, cities mixed
 
 
 def test_search_no_match_anywhere():
@@ -84,7 +111,7 @@ def test_search_no_match_anywhere():
     cities = ["New Delhi", "Noida", "Gurgaon", "Ghaziabad"]
     params = {"city": cities, "transmission": "Automatic", "body_type": "SUV"}
     result = search(params | {"max_price": 200000})
-    assert result == {"total_found": 0, "listings": []}
+    assert result == {"total_found": 0, "page_number": 1, "total_pages": 0, "listings": []}
 
 
 def test_search_never_outside_the_limits():
@@ -112,7 +139,15 @@ def test_search_unknown_city_is_an_error():
 
 
 def test_search_bad_values_are_errors():
-    for bad in [{"max_km": -5}, {"max_owners": 0}, {"fuel": "Kerosene"}, {"max_km": "70,000"}]:
+    bad_values = [
+        {"max_km": -5},
+        {"max_owners": 0},
+        {"fuel": "Kerosene"},
+        {"max_km": "70,000"},
+        {"sort_by": "colour"},
+        {"page_number": 0},
+    ]
+    for bad in bad_values:
         response = client.get("/listings", params={"city": "New Delhi"} | bad)
         assert response.status_code == 422, bad
 
@@ -152,6 +187,7 @@ def test_search_unknown_names_are_errors():
 def test_get_listing():
     car = client.get("/listings/777").json()  # core check 1: "pehli wali"
     assert car["name"] == "Maruti Alto 800 CNG LXI"
+    assert (car["model"], car["variant"]) == ("Maruti Alto 800", "CNG LXI")
     assert car["make_year"] == 2014
     assert car["owner_count"] == 1
     assert car["mileage_unit"] == "km/kg"

@@ -1,11 +1,22 @@
 # Web
 
-The browser app (Level 4): plain HTML, CSS and JavaScript, no framework and no Node.js. The API
+The browser app (Levels 4-5): plain HTML, CSS and JavaScript, no framework and no Node.js. The API
 serves it at http://127.0.0.1:8000.
 
-- `index.html`: the demo banner (on every page), the page tabs, the shortlist box and the chat.
-- `app.js`: draws the screen and sends each typed message to the agent.
-- `style.css`: the look.
+- `index.html`: the demo banner (on every page), the header (Home, Cars, Compare, the
+  challan check marked "coming soon", the shortlist button with the saved cars' pictures,
+  FR-12, and "Talk"), the footer, the floating chat and the consent note.
+- `app.js`: draws the pages (home, results, listing, compare, shortlist), sends each typed
+  message to the agent, and runs voice.
+- `cars.js`: the car pictures. The demo uses no photos (never the dataset's), so each car is
+  drawn as an SVG: the shape comes from its body type (hatchback, sedan, SUV, MUV, van, coupe),
+  the paint from its model. The same model always gets the same paint; luxury makers
+  (Mercedes-Benz, BMW, Audi, ...) get classic paints such as black, silver and navy.
+- `style.css`: the look. Colours and sizes are named once, at the top. Every page sits in one
+  middle column (`.container`); with the chat open on a wide screen, the column keeps clear of
+  it.
+- `DESIGN.md`: the design guide (colours, type, spacing, every part, motion, small screens),
+  so a new page such as the challan check looks the same.
 
 ## Run it
 
@@ -17,17 +28,56 @@ uv run uvicorn agent.server:app --port 8001   # the agent (agent/server.py)
 ```
 
 Then open http://127.0.0.1:8000 and type, for example "Delhi mein 4 lakh tak ki CNG hatchback
-chahiye". VS Code Live Server (port 5500) works too, and reloads the page when a file is saved:
-`app.js` asks the API and the agent by their full addresses (`API_URL`, `AGENT_URL`), so both
-servers must still run.
+chahiye", or click one of the example chips. VS Code Live Server (port 5500) works too, and
+reloads the page when a file is saved: `app.js` asks the API and the agent by their full
+addresses (`API_URL`, `AGENT_URL`, on the same host as the page), so both servers must still
+run. After a change to a `.py` file, restart that server (or start it with `--reload`).
+
+### On a phone (same Wi-Fi)
+
+The phone opens the page by this computer's address on the home network (`ipconfig` shows it,
+for example 192.168.2.129). The servers must listen on that address too:
+
+```bash
+uv run uvicorn api.main:app --host 0.0.0.0
+uv run uvicorn agent.server:app --host 0.0.0.0 --port 8001
+```
+
+Then open http://192.168.2.129:8000 on the phone (Live Server works too:
+http://192.168.2.129:5500/web/).
+
+- The first time, Windows asks whether Python may use the network: allow it on private networks.
+- `--host 0.0.0.0` lets every device on the Wi-Fi use the agent, and so your OpenAI credit. Use
+  it only on your home Wi-Fi.
+- Typing works, voice does not: browsers give the mic only to https pages and to the computer
+  itself, and "Talk" says so. Voice on the phone needs https, which hosting brings (week 6).
+
+## The pages
+
+- **Home:** a full-width hero ("Talk to the assistant", example requests, three drawn cars),
+  the numbers and the carmakers in our data, browse by body type, how a chat goes, the luxury
+  shelf and the challan check (coming soon). The body type tiles and "See all" search the API
+  directly, in all four cities, without the agent; the counts and the luxury cars come from
+  the API when the page first opens.
+- **Results:** the search's limits as chips, a sort menu (price low to high or high to low, km
+  driven, make year), up to 24 numbered cards (#1 is "pehli wali") and page buttons.
+- **Listing:** the car's key facts, specifications, features and the shortlist button.
+- **Compare** and **Shortlist:** as the agent or the user filled them.
+- **The chat:** floats on the right and folds into an "Ask Kaunsi Gaadi" button. It starts
+  folded, so the home page runs edge to edge; "Talk", a chip or the button opens it. Chips
+  over the text box suggest what to say on each page; a click sends them like typed words.
 
 ## How the screen and the agent stay in sync
 
-`screen` in `app.js` has the same fields as `Screen` in `agent/screen.py`: the page, the results
-in on-screen order, the sort, the open listing, the compare list, the shortlist and the pages
-seen before (for "go back"; `goTo` in `app.js` and `go_to` in `screen.py` add only a new page).
+`screen` in `app.js` has the same fields as `Screen` in `agent/screen.py`: the page, the search
+behind the results (its limits, `sort_by` and `page_number`), how many cars it found, the
+results in on-screen order, the open listing, the compare list, the shortlist and the pages seen
+before (for "go back"; `goTo` in `app.js` and `go_to` in `screen.py` add only a new page).
 
-- **The user clicks or sorts:** `app.js` changes `screen` and draws it again at once.
+- **The user clicks:** `app.js` changes `screen` and draws it again at once.
+- **The user sorts, turns the page or browses from home:** `app.js` runs the search itself in
+  the API (`GET /listings`), so a sort by km covers every car found, not only the 24 on screen.
+  The new search goes into `screen`, so the agent sees it in its next screen note.
 - **The user types:** `POST /chat` on the agent sends the text and `screen`. So after a manual
   sort by km, "pehli wali" is the first card on screen (core check 2).
 - **The agent replies:** the reply brings the new `screen` (new search results, shortlist, open
@@ -42,19 +92,23 @@ A third terminal runs the voice agent, which joins LiveKit Cloud (keys in `.env`
 uv run python -m agent.voice dev
 ```
 
-Click "Talk". The consent note comes first, and the mic starts only after "I agree" (FR-21).
-Then `app.js` gets a LiveKit pass from the agent server (`POST /voice-token`), joins the room
-named after `SESSION_ID`, and turns the mic on. The voice agent joins the same room and greets.
-The button then mutes and unmutes the mic.
+Click "Talk" or the mic button. The consent note comes first, and the mic starts only after
+"I agree" (FR-21). Then `app.js` gets a LiveKit pass from the agent server
+(`POST /voice-token`), joins the room named after `SESSION_ID`, and turns the mic on. The voice
+agent joins the same room and greets. The mic button then mutes and unmutes the mic, and the red
+button ends the voice chat.
 
 - **The words:** the agent sends both sides' words as text streams (topic `lk.transcription`).
   `lk.transcribed_track_id` says whose voice it was: our mic's track means the user. The user's
   words come whole each time; the agent's reply comes in pieces, in time with its voice.
+- **The orb:** LiveKit's agent sets its `lk.agent.state` attribute (listening, thinking,
+  speaking). The orb moves with it and the words under the assistant's name say it.
 - **Typing while voice is on:** the message goes to the voice agent (topic `lk.chat`), so there
   is one chat. Without voice it goes to `POST /chat` as before.
 - **The screen, both ways (LiveKit RPC):** when the agent joins, it asks for the screen
   (`get_screen`), so results from typed chat count. Each change its tools make comes at once
-  (`show_screen`), before the reply is spoken (FR-12). Each click or sort goes to the agent
-  (`set_screen`), so after a sort by km "pehli wali" is the first card on screen.
+  (`show_screen`), before the reply is spoken (FR-12). Each click, sort or page change goes to
+  the agent (`set_screen`), so after a sort by km "pehli wali" is the first card on screen.
 - `livekit-client` 2.26.3 comes from jsDelivr with an `integrity` hash, so a changed file does
-  not run. A new version needs a new hash.
+  not run. A new version needs a new hash. The fonts (Inter, Plus Jakarta Sans, Instrument
+  Serif, Noto Sans Devanagari) come from Google Fonts.

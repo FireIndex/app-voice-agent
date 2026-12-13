@@ -25,17 +25,19 @@ app = FastAPI(
 )
 
 # The web app may also be opened from another local server, such as VS Code Live Server
-# (port 5500). Let a page from any port on this computer read the data.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origin_regex=r"http://(127\.0\.0\.1|localhost):\d+",
-    allow_methods=["GET"],
+# (port 5500), or from a phone on the same Wi-Fi, by this computer's home network address
+# (192.168..., 10... or 172.16-31...). Let such a page read the data, from any port.
+# The same rule is in agent/server.py. Week 6 hosting sets the real address.
+LOCAL_PAGES = (
+    r"http://(127\.0\.0\.1|localhost"
+    r"|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):\d+"
 )
+app.add_middleware(CORSMiddleware, allow_origin_regex=LOCAL_PAGES, allow_methods=["GET"])
 
 
 @app.get("/listings")
 def search(filters: Annotated[SearchFilters, Query()]) -> SearchResult:
-    """search_listings: the cheapest 5 listings that meet every limit."""
+    """search_listings: one page (24) of the listings that meet every limit, in the order asked."""
     return search_listings(filters)
 
 

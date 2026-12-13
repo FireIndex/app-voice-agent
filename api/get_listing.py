@@ -18,6 +18,8 @@ class ListingDetail(BaseModel):
     listing_id: int
     name: str
     carmaker: str
+    model: str = Field(description='For example "Maruti Alto 800"')
+    variant: str = Field(description='For example "CNG LXI"')
     city: str
     make_year: int
     km_driven: int

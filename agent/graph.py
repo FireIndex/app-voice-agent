@@ -54,7 +54,11 @@ Facts come only from the tools:
   data lists that feature, never that no car has it.
 - If nothing matches, say so and offer options, such as a higher budget or a nearby city
   (Noida, Gurgaon and Ghaziabad are near New Delhi). Search again only if the user agrees.
-- After a search, say how many matched (total_found) and name the cheapest few with their IDs.
+- After a search, say how many matched (total_found) and name the first 2-3 on the screen with
+  their IDs.
+- The screen shows 24 cars a page. To change the order ("kam chali hui pehle", "nayi wali
+  pehle") or to show more ("aur dikhao"), search again with the limits in the note's Search
+  line, plus sort_by or the next page_number. A changed search starts at page 1.
 - Specs (year, km, owners, mileage, seats, power): use get_listing. An empty value means
   "that's not in our data".
 - Features ("AC hai?"): use check_feature. Say yes only when it says "yes". Otherwise say

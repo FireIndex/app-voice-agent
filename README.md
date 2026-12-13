@@ -59,7 +59,7 @@ agent with tools) are done. Demo target: 17 January 2027.
 Sample listings come from the [Used Cars Dataset](https://www.kaggle.com/datasets/sukritchatterjee/used-cars-dataset-cardekho)
 on Kaggle. The dataset is for academic and research use only, so this demo is non-commercial.
 See [data/README.md](data/README.md) for the download, the terms of use and the cleaning steps.
-The app uses placeholder images and its own brand name.
+The app draws its own car pictures (not photos) and uses its own brand name.
 
 ## Results
 

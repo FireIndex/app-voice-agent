@@ -23,6 +23,7 @@ import agent.graph
 from agent.screen import Screen
 from agent.server import app
 from agent.voice import CarAgent, GraphLLM, Page, TurnTimes
+from api.search_listings import SearchFilters
 
 # A tool call that needs no API: update_ui going to the shortlist page
 GO_TO_SHORTLIST = AIMessage(
@@ -175,7 +176,8 @@ def test_screens_reach_the_page_in_order():
 def test_a_manual_sort_reaches_the_next_turn(fake_llm):
     """Core check 2 by voice: after a sort by km on the page, "pehli wali" is listing 24."""
     car_agent = CarAgent(session_id="test")
-    by_km = Screen(results=[24, 777, 561, 848, 828], sorted_by="km")
+    search = SearchFilters(city=["New Delhi"], max_price=400000, sort_by="km")
+    by_km = Screen(page="results", search=search, total_found=5, results=[24, 777, 561, 848, 828])
     assert car_agent.set_screen(SimpleNamespace(payload=by_km.model_dump_json())) == "ok"
 
     chat = ChatContext()
@@ -187,4 +189,5 @@ def test_a_manual_sort_reaches_the_next_turn(fake_llm):
 
     asyncio.run(one_turn())
     screen_note = fake_llm.chats[-1][-2].content  # just before the user's words
-    assert "sorted by km driven, lowest first: 1. listing 24, 2. listing 777" in screen_note
+    assert "sorted by km driven, lowest first" in screen_note
+    assert "in order: 1. listing 24, 2. listing 777" in screen_note

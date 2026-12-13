@@ -51,14 +51,20 @@ def send_to_screen(config: RunnableConfig, change: dict) -> None:
 # The schema is SearchFilters, the same model the API checks the limits with
 @tool(args_schema=SearchFilters)
 def search_listings(config: RunnableConfig, **limits) -> str:
-    """Find cars for sale that meet every limit the user gave: cheapest first, at most 5, plus
-    total_found. Send only the limits the user said, and leave the others out. The results
-    appear on the screen by themselves."""
+    """Find cars for sale that meet every limit the user gave: 24 a page, cheapest first unless
+    sort_by says otherwise, plus total_found and total_pages. Send only the limits the user
+    said, and leave the others out. The results appear on the screen by themselves."""
     given = {name: value for name, value in limits.items() if value is not None}
     response = http.get("/listings", params=given)
     if response.status_code == 200:  # the screen shows what the user hears, even no results
-        ids = [card["listing_id"] for card in response.json()["listings"]]
-        send_to_screen(config, {"action": "show_results", "listing_ids": ids})
+        found = response.json()
+        change = {
+            "action": "show_results",
+            "listing_ids": [card["listing_id"] for card in found["listings"]],
+            "search": given,  # so the browser can change the order or the page by hand
+            "total_found": found["total_found"],
+        }
+        send_to_screen(config, change)
     return result_text(response)
 
 
@@ -98,7 +104,8 @@ def update_ui(
     page: Page | None = None,
 ) -> str:
     """Change the screen: open one listing's page, add listings to the shortlist or remove
-    them, go to a page (results, listing, compare or shortlist), or go back to the page before.
+    them, go to a page (home, results, listing, compare or shortlist), or go back to the page
+    before.
     Search results and the compare page appear by themselves, so they need no update_ui.
     Returns "OK" or an error."""
     ids = listing_ids or []

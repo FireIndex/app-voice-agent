@@ -7,16 +7,19 @@ During a turn, the tools send screen changes. After the turn, they are applied i
 browser shows the new screen.
 """
 
+from math import ceil
 from typing import Literal
 
 from pydantic import BaseModel
 
-# The pages of the web app (FR-13)
-Page = Literal["results", "listing", "compare", "shortlist"]
-# How the results are sorted. A search gives "price"; the user may pick another by hand.
-SortedBy = Literal["price", "km", "year"]
+from api.search_listings import PAGE_SIZE, SearchFilters
+
+# The pages of the web app (FR-13). "home" is the start page.
+Page = Literal["home", "results", "listing", "compare", "shortlist"]
+# The orders of search_listings, in words for the LLM
 SORT_WORDS = {
     "price": "price, cheapest first",
+    "price_high": "price, most expensive first",
     "km": "km driven, lowest first",
     "year": "make year, newest first",
 }
@@ -31,13 +34,29 @@ UiAction = Literal[
 class Screen(BaseModel):
     """What the browser shows now."""
 
-    page: Page = "results"
+    page: Page = "home"
+    # The search behind the results: its limits, order and page. The browser runs it again
+    # when the user picks another order or page by hand.
+    search: SearchFilters | None = None
+    total_found: int = 0  # how many cars that search found, on all pages
     results: list[int] = []  # the listing IDs on the results page, in on-screen order
-    sorted_by: SortedBy = "price"
     open_listing: int | None = None  # the listing on the listing page
     compare: list[int] = []  # the listing IDs on the compare page
     shortlist: list[int] = []
     history: list[Page] = []  # the pages seen before, newest last, for go_back
+
+
+def describe_search(screen: Screen) -> str:
+    """The search in words: its limits as search_listings takes them, its order and page."""
+    if screen.search is None:
+        return "none"
+    search = screen.search
+    limits = search.model_dump_json(exclude_none=True, exclude={"sort_by", "page_number"})
+    pages = ceil(screen.total_found / PAGE_SIZE)
+    return (
+        f"{limits}, {screen.total_found} found, sorted by {SORT_WORDS[search.sort_by]}, "
+        f"page {search.page_number} of {pages}"
+    )
 
 
 def describe_screen(screen: Screen) -> str:
@@ -46,7 +65,8 @@ def describe_screen(screen: Screen) -> str:
     return (
         "The screen as the user sees it now:\n"
         f"- Page: {screen.page}\n"
-        f"- Results, sorted by {SORT_WORDS[screen.sorted_by]}: {results or 'none'}\n"
+        f"- Search: {describe_search(screen)}\n"
+        f"- Results on screen, in order: {results or 'none'}\n"
         f"- Open listing: {screen.open_listing or 'none'}\n"
         f"- Compare: {', '.join(map(str, screen.compare)) or 'none'}\n"
         f"- Shortlist: {', '.join(map(str, screen.shortlist)) or 'none'}\n"
@@ -72,7 +92,8 @@ def apply_change(screen: Screen, change: dict) -> Screen:
     new = screen.model_copy(deep=True)  # a copy, so the old screen never changes
     if action == "show_results":
         new.results = ids
-        new.sorted_by = "price"  # search_listings sorts by price
+        new.search = SearchFilters(**change["search"])  # its limits, order and page
+        new.total_found = change["total_found"]
         go_to(new, "results")
     elif action == "compare":
         new.compare = ids

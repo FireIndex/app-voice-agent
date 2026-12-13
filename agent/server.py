@@ -26,10 +26,16 @@ from agent.screen import Screen
 app = FastAPI(title="Kaunsi Gaadi? agent")
 
 # The web app comes from the API (port 8000), a different origin, so the browser asks this
-# server first. Allow a page from any port on this computer. Week 6 hosting sets the real one.
+# server first. Allow a page from this computer, or from a phone on the same Wi-Fi (a home
+# network address), on any port: the same rule as in api/main.py. Week 6 hosting sets the
+# real address.
+LOCAL_PAGES = (
+    r"http://(127\.0\.0\.1|localhost"
+    r"|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):\d+"
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"http://(127\.0\.0\.1|localhost):\d+",
+    allow_origin_regex=LOCAL_PAGES,
     allow_methods=["POST"],
     allow_headers=["Content-Type"],
 )

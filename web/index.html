@@ -6,60 +6,105 @@
   <title>Kaunsi Gaadi?</title>
   <!-- An empty icon, so the browser does not ask for /favicon.ico (a 404) -->
   <link rel="icon" href="data:,">
+  <!-- Inter for text, Plus Jakarta Sans for headings, Instrument Serif for the italic words in
+       headings, Noto Sans Devanagari for Hindi words -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <!-- On every page (plan: safety rules) -->
   <div class="banner">
-    Demo project. Not a real marketplace. Listings are 2023 samples and are not for sale.
+    <strong>Demo project.</strong> Not a real marketplace. Listings are 2023 samples and are not
+    for sale.
   </div>
 
-  <header>
-    <h1>Kaunsi Gaadi?</h1>
-    <p>Budget batao. Gaadi chuno.</p>
+  <!-- The header stays on top. New services (such as the challan check) get a link here. -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" data-action="page" data-page="home">
+        <span class="orb" aria-hidden="true"></span>
+        Kaunsi Gaadi?
+      </button>
+
+      <nav id="menu" aria-label="Pages">
+        <button data-action="page" data-page="home">Home</button>
+        <button data-action="page" data-page="results">
+          Cars <span class="count" id="results-count"></span>
+        </button>
+        <button data-action="page" data-page="compare">Compare</button>
+        <span class="menu-soon" title="Coming soon">Challan check <span class="soon">Soon</span></span>
+      </nav>
+
+      <div class="topbar-actions">
+        <!-- The shortlist stays on screen on every page (FR-12): app.js draws it here -->
+        <button id="saved-pill" class="saved-pill" data-action="page" data-page="shortlist"></button>
+        <button class="button primary small" data-action="talk" data-icon="mic">Talk</button>
+      </div>
+    </div>
   </header>
 
-  <div class="layout">
-    <main>
-      <nav id="tabs">
-        <button data-action="page" data-page="results">Results</button>
-        <button data-action="page" data-page="listing">Listing</button>
-        <button data-action="page" data-page="compare">Compare</button>
-        <button data-action="page" data-page="shortlist">Shortlist</button>
-      </nav>
-      <!-- app.js draws the current page here -->
-      <section id="page"></section>
-    </main>
+  <main class="main">
+    <!-- app.js draws the current page here -->
+    <section id="page"></section>
+  </main>
 
-    <aside>
-      <!-- The shortlist stays on screen on every page (FR-12) -->
-      <div class="box">
-        <h2>Shortlist</h2>
-        <div id="shortlist"></div>
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <p class="footer-brand"><span class="orb" aria-hidden="true"></span> Kaunsi Gaadi?</p>
+        <p>Budget batao. Gaadi chuno.</p>
       </div>
+      <p class="footer-note">A demo project, not a real marketplace. The listings are March 2023
+        samples from a public dataset and are not for sale. The car pictures are drawings, not
+        photos of the cars.</p>
+    </div>
+  </footer>
 
-      <div class="box chat">
-        <div id="messages"></div>
-        <form id="chat-form">
-          <input id="chat-input" autocomplete="off"
-                 placeholder="Delhi mein 4 lakh tak ki CNG hatchback chahiye">
-          <button>Send</button>
-        </form>
+  <!-- The assistant: a floating chat. Type, or talk after the consent note (FR-1, FR-21). -->
+  <div id="assistant" class="assistant" data-state="idle">
+    <button id="assistant-open" class="assistant-pill" type="button">
+      <span class="orb" aria-hidden="true"></span>
+      Ask Kaunsi Gaadi
+    </button>
+
+    <section class="assistant-panel" aria-label="Chat with the assistant">
+      <header class="assistant-head">
+        <span class="orb big" aria-hidden="true"></span>
+        <div class="assistant-name">
+          <strong>Kaunsi Gaadi assistant</strong>
+          <small id="status"></small>
+        </div>
+        <button id="voice-end" class="round-button end" type="button" title="End the voice chat"
+                data-icon="phoneOff" hidden></button>
+        <button id="assistant-close" class="round-button" type="button" title="Hide the chat"
+                data-icon="minus"></button>
+      </header>
+
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div id="suggestions" class="suggestions"></div>
+
+      <form id="chat-form" class="composer">
         <!-- Level 5: talk instead of typing (FR-1) -->
-        <button id="mic" type="button">Talk</button>
-      </div>
-    </aside>
+        <button id="mic" class="round-button mic" type="button"></button>
+        <input id="chat-input" autocomplete="off" aria-label="Your message"
+               placeholder="Delhi mein 4 lakh tak ki CNG hatchback…">
+        <button class="round-button send" title="Send" data-icon="send"></button>
+      </form>
+    </section>
   </div>
 
   <!-- The mic starts only after "I agree" (FR-21) -->
   <dialog id="consent">
+    <span class="orb big" aria-hidden="true"></span>
     <h2>Before the mic turns on</h2>
     <p>Your voice goes to Deepgram, which turns it into text. The replies are spoken by Google
       Gemini or Speechify. Audio is not saved.</p>
     <p>This is a demo: please do not say your phone number, address or ID numbers.</p>
-    <form method="dialog">
-      <button value="agree">I agree</button>
-      <button value="cancel">Not now</button>
+    <form method="dialog" class="dialog-buttons">
+      <button class="button" value="cancel">Not now</button>
+      <button class="button primary" value="agree">I agree</button>
     </form>
   </dialog>
 
@@ -67,6 +112,7 @@
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.js"
           integrity="sha384-g+JnYDMRw2v8aUuqGfwPsYxX6Zm+G0OyBebeLZJV60vNdvpbiNvrywpMOVpM5j0b"
           crossorigin="anonymous"></script>
+  <script src="cars.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

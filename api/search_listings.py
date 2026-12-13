@@ -2,12 +2,13 @@
 
 Rules from the plan:
 - FR-7: every limit becomes a WHERE condition, so a car outside a limit never comes back.
-  Cheapest first, at most 5 listings.
+  Cheapest first unless the user asks for another order, 24 listings a page.
 - FR-8: no match is a normal answer (an empty list). The tool never loosens a limit; the agent
   says there is no match and offers options ("5 lakh tak, ya Noida mein?").
 Only the demo subset (listings.in_demo) is searched.
 """
 
+from math import ceil
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,7 +17,16 @@ from sqlalchemy import text
 from api.db import engine
 from api.names import CarmakerName, FeatureName, ModelName
 
-MAX_RESULTS = 5  # the screen shows up to 5 listings (FR-7)
+PAGE_SIZE = 24  # listings on one results page (FR-7); the screen shows the whole page
+
+# The orders a search can have. Each one sorts every match, not only the cars on screen.
+SortBy = Literal["price", "price_high", "km", "year"]
+SORT_ORDER = {  # listing_id breaks ties, so the order never changes
+    "price": "listed_price, listing_id",  # cheapest first
+    "price_high": "listed_price DESC, listing_id",  # most expensive first
+    "km": "km_driven, listing_id",  # lowest km first
+    "year": "make_year DESC, listing_id",  # newest first
+}
 
 # The demo cities. A fixed list, because speech-to-text may write "Dilli" or "Gurugram"
 City = Literal["New Delhi", "Noida", "Gurgaon", "Ghaziabad"]
@@ -38,7 +48,8 @@ Fuel = Literal["Petrol", "Diesel", "CNG", "LPG", "Electric"]
 
 
 class SearchFilters(BaseModel):
-    """The limits the user gave. A limit that is left out (None) is not used.
+    """The limits the user gave, plus the order and the page. A limit that is left out (None)
+    is not used.
 
     The agent's LLM fills these in from the chat, so the descriptions are written for it too.
     """
@@ -105,6 +116,19 @@ class SearchFilters(BaseModel):
             "them are found."
         ),
     )
+    # Not limits: the order of the cars found, and which 24 of them to show
+    sort_by: SortBy = Field(
+        default="price",
+        description=(
+            'The order: "price" (cheapest first), "price_high" (most expensive first), '
+            '"km" (lowest km driven first) or "year" (newest first).'
+        ),
+    )
+    page_number: int = Field(
+        default=1,
+        ge=1,
+        description='Which page of 24 cars. For more cars ("aur dikhao"), the next page.',
+    )
 
 
 # The SQL condition for each limit. The driver fills in each :value safely,
@@ -141,29 +165,38 @@ class ListingCard(BaseModel):
 
 
 class SearchResult(BaseModel):
-    total_found: int = Field(description="How many listings match. At most 5 are listed.")
-    listings: list[ListingCard] = Field(description="Cheapest first. Empty if nothing matches.")
+    total_found: int = Field(description="How many listings match, on all pages together")
+    page_number: int
+    total_pages: int = Field(description="Pages of 24 listings. 0 if nothing matches.")
+    listings: list[ListingCard] = Field(description="This page, in the order asked. Can be empty.")
 
 
 def search_listings(filters: SearchFilters) -> SearchResult:
-    """The listings that meet every limit, cheapest first.
+    """One page of the listings that meet every limit, in the order asked.
 
     New Delhi, CNG, Hatchback, up to 400000 and 70000 km -> 777, 561, 24, 848, 828.
     """
-    limits = filters.model_dump(exclude_none=True)  # only the limits the user gave
+    # Only the limits the user gave. The order and the page are not WHERE conditions.
+    limits = filters.model_dump(exclude_none=True, exclude={"sort_by", "page_number"})
     conditions = ["in_demo"] + [CONDITIONS[name] for name in limits]
-    # Safe to join: the conditions are our own fixed text, never the user's words
+    # Safe to join: the conditions and the order are our own fixed text, never the user's words
     where = " AND ".join(conditions)
     query = text(
         "SELECT listing_id, name, city, make_year, km_driven, owner_count, fuel, "
         "transmission, body_type, listed_price "
         "FROM listings JOIN variants USING (variant_id) "
         f"WHERE {where} "
-        "ORDER BY listed_price, listing_id"  # listing_id breaks ties, so the order never changes
+        f"ORDER BY {SORT_ORDER[filters.sort_by]}"
     )
     with engine.connect() as conn:
         rows = conn.execute(query, limits).mappings().all()
 
-    # The demo subset has only 500 listings, so we fetch every match and keep the first 5
-    cards = [ListingCard(**row) for row in rows[:MAX_RESULTS]]
-    return SearchResult(total_found=len(rows), listings=cards)
+    # The demo subset has only 500 listings, so we fetch every match and keep one page
+    start = (filters.page_number - 1) * PAGE_SIZE
+    cards = [ListingCard(**row) for row in rows[start : start + PAGE_SIZE]]
+    return SearchResult(
+        total_found=len(rows),
+        page_number=filters.page_number,
+        total_pages=ceil(len(rows) / PAGE_SIZE),
+        listings=cards,
+    )
