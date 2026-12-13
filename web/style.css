@@ -925,12 +925,19 @@ h2 em {
   box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
 }
 
-/* The challan check: the next service, coming soon */
+/* The next services (challan check, insurance), coming soon: two cards side by side */
+.soon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
 .soon-card {
   display: flex;
-  align-items: center;
-  gap: 32px;
-  padding: 44px 48px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 40px;
   border: 1px dashed #d6d7de;
   border-radius: 32px;
   background: linear-gradient(120deg, #fff, #f6f3ff);
@@ -953,7 +960,7 @@ h2 em {
 }
 
 .soon-card h2 {
-  font-size: clamp(30px, 3.2vw, 44px);
+  font-size: clamp(28px, 2.6vw, 36px);
 }
 
 .footer {
@@ -1942,9 +1949,11 @@ h2 em {
     padding: 64px 0;
   }
 
+  .soon-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .soon-card {
-    flex-direction: column;
-    align-items: flex-start;
     padding: 28px;
   }
 

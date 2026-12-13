@@ -21,7 +21,13 @@ uv run python data/load_raw.py       # Step 1: CSV -> raw_listings (unchanged, ~
 uv run python data/build_tables.py   # Step 2: raw_listings -> variants + listings (~8 s)
 ```
 
-Both scripts are safe to run again. Step 2 prints the demo checks at the end. It also writes
+The challan check (coming soon) has its own demo table, which the two steps never touch:
+
+```bash
+docker exec -i carfinder-db psql -U carfinder -d carfinder < data/challans.sql
+```
+
+All three are safe to run again. Step 2 prints the demo checks at the end. It also writes
 the name lists the API accepts: `feature_names.txt` (165), `carmaker_names.txt` (42) and
 `model_names.txt` (374), so commit them again after a rebuild that changes a name.
 
@@ -33,8 +39,9 @@ the name lists the API accepts: `feature_names.txt` (165), `carmaker_names.txt` 
 | `variants` | 4,548 | One row per variant: specs, the five feature lists and `all_features` |
 | `listings` | 37,624 | One row per car for sale. `listing_id` is the raw row number |
 | `visit_requests` | grows | Demo visit requests saved by `request_visit`. A rebuild keeps them |
+| `challans` | 2 | Demo challans for the challan check: bike UP14X8704, found by its number, licence number or application number |
 
-Every column is explained in [schema.sql](schema.sql).
+Every column is explained in [schema.sql](schema.sql) and [challans.sql](challans.sql).
 
 **Checking a feature ("AC hai?").** `all_features` is a list of names, so the check is one line:
 

@@ -49,6 +49,7 @@ const ICONS = {
   compare: '<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/>',
   heart: '<path d="M12 20s-7.5-4.6-9.3-9.4A5 5 0 0 1 12 6.1a5 5 0 0 1 9.3 4.5C19.5 15.4 12 20 12 20z"/>',
   receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   micOff: '<path d="M3 3l18 18M9 9v2a3 3 0 0 0 5.1 2.1M15 10V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11.3 5.5M19 11a7 7 0 0 1-.4 2.3M12 18v3"/>',
   send: '<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>',
@@ -392,7 +393,7 @@ async function homePage() {
     </section>
 
     <section class="section">
-      <div class="container">
+      <div class="container soon-grid">
         <div class="soon-card">
           <span class="soon-icon">${icon("receipt")}</span>
           <div>
@@ -400,6 +401,15 @@ async function homePage() {
             <h2>Challan check, <em>by voice</em></h2>
             <p class="section-lead">Ask about traffic challans in the same chat. It is the next
               service on this platform.</p>
+          </div>
+        </div>
+        <div class="soon-card">
+          <span class="soon-icon">${icon("shield")}</span>
+          <div>
+            <p class="kicker">Coming later <span class="soon">Soon</span></p>
+            <h2>Car insurance, <em>by voice</em></h2>
+            <p class="section-lead">Ask about insurance for the car you pick, in the same
+              chat.</p>
           </div>
         </div>
       </div>

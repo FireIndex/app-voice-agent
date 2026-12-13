@@ -4,7 +4,7 @@ The browser app (Levels 4-5): plain HTML, CSS and JavaScript, no framework and n
 serves it at http://127.0.0.1:8000.
 
 - `index.html`: the demo banner (on every page), the header (Home, Cars, Compare, the
-  challan check marked "coming soon", the shortlist button with the saved cars' pictures,
+  challan check and insurance marked "coming soon", the shortlist button with the saved cars' pictures,
   FR-12, and "Talk"), the footer, the floating chat and the consent note.
 - `app.js`: draws the pages (home, results, listing, compare, shortlist), sends each typed
   message to the agent, and runs voice.
@@ -56,7 +56,7 @@ http://192.168.2.129:5500/web/).
 
 - **Home:** a full-width hero ("Talk to the assistant", example requests, three drawn cars),
   the numbers and the carmakers in our data, browse by body type, how a chat goes, the luxury
-  shelf and the challan check (coming soon). The body type tiles and "See all" search the API
+  shelf, and the challan check and insurance (coming soon). The body type tiles and "See all" search the API
   directly, in all four cities, without the agent; the counts and the luxury cars come from
   the API when the page first opens.
 - **Results:** the search's limits as chips, a sort menu (price low to high or high to low, km

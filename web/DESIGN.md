@@ -96,7 +96,7 @@ italic word or short phrase per heading, never a whole sentence.
 | `--round` | 20px | car cards and large car pictures |
 | `--round-sm` | 12px | small boxes |
 | 24px | | body type tiles |
-| 32px | | the "coming soon" card |
+| 32px | | the "coming soon" cards |
 | 999px | | buttons, chips, header links, badges (pills) |
 
 - **Borders:** 1px solid `--line`. A dashed `#d6d7de` border means "empty" or "coming soon".
@@ -184,7 +184,9 @@ hidden on screens below 1100px.
    chat card with "Try this chat".
 4. **"The luxury shelf"** (black band): the gold italic word, white car cards and a light
    "See all" button.
-5. **"Coming next":** a dashed card for the next service.
+5. **"Coming next":** a dashed card for each next service (challan check, insurance), two side by
+   side and stacked on a phone: the icon in a soft violet box, then the kicker with a "Soon"
+   badge, the heading (28 to 36px) and one line. 40px padding (28px on a phone).
 6. **Footer:** the brand, the tagline and the demo note.
 
 ### Page heading (results, compare, shortlist)
@@ -245,7 +247,7 @@ then "Not now" (white) and "I agree" (black).
 Line icons in a 24 x 24 box: stroke 1.8, round ends, the text colour, no fill (a saved heart is
 filled). They are in `ICONS` in `app.js`; `icon("heart")` draws one, and `data-icon="heart"` adds
 one to an element in `index.html`. 18px by default, 15px next to small text, 32px in the
-"coming soon" card.
+"coming soon" cards.
 
 ## Motion
 

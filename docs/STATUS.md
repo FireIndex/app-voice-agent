@@ -17,8 +17,10 @@ runs our graph in LiveKit (console tests by the user passed), the web app talks 
 consent note) and the screen goes both ways over LiveKit RPC (checked with a fake agent). Next:
 the user's voice test in the web app, then step 6 and the user's `min_delay` change. Also on
 12-13 Dec, at the user's request, the web app got a new look (a header, a full-width home page,
-a floating chat, drawn car pictures), 24 cars a page and a sort over every match (below, not
-committed).
+a floating chat, drawn car pictures), 24 cars a page and a sort over every match (committed as
+af6b3b6). On 13 Dec the challan check got its demo table (`data/challans.sql`) and the web app
+shows insurance as "coming soon" too (below, not committed). The voice test in the web app waits
+for the user's yes (cost) and the TTS order (below, "Next: the user").
 
 ## Done
 
@@ -351,15 +353,42 @@ committed).
     took 5.4-5.7 s.
   - Plan doc: FR-7 (24 a page, other orders), FR-13 (home), the tools table, and drawn car
     pictures instead of placeholders. Core checks 1 and 5 updated.
+- Phone check (13 Dec): the user restarted the API and `agent.server` with `--host 0.0.0.0` at
+  08:25, after the last code change. From 192.168.2.129 the page, `/listings` and the agent's
+  CORS all answer. No firewall prompt will come: Windows already allows this uv Python (3.12.13,
+  which `cpython-3.12-windows-x86_64-none` links to). But the Wi-Fi "IRONMAN 2" is marked
+  Public and so is that rule, so on any public Wi-Fi these servers are open too. Better: mark the
+  home Wi-Fi Private and allow Python on Private only (the user decides).
+- Found 13 Dec: the user's `.env` has `TTS_PROVIDERS=speechify`, not `gemini,speechify` as
+  decided on 12 Dec, so the voice agent would speak with Speechify alone, with no backup.
+- Expected voice answers (13 Dec, from the API): the demo search sorted by km gives 24 (35,000
+  km), 777, 561, 848, 828. "Saturday" said on Sunday 13 Dec is Saturday 19 December 2026. The
+  newest visit row was request 55.
+- Challan check, first step (13 Dec, the user asked): table `challans` in `data/challans.sql`
+  (not in `schema.sql`, so a listings rebuild never touches it; safe to run again). One row per
+  challan, with the vehicle number, the licence number and the licence's application number, so
+  a lookup can use any of them. Demo rows: bike UP14X8704 with 2 challans (no helmet, ₹1,000,
+  pending; over speeding, ₹2,000, paid); the licence, application and challan numbers are made
+  up. Checked: each of the three numbers finds both rows; a second run adds none. Run step in
+  `data/README.md`.
+- Insurance "coming soon" (13 Dec, the user asked): a grey "Insurance: Soon" in the header, and
+  on home two dashed cards side by side (challan check, insurance; stacked on a phone), with a
+  new `shield` icon. `web/DESIGN.md` and `web/README.md` updated. Checked in Chrome at 1440,
+  1024 and 390 px: the header fits in one row at 1024, the phone menu scrolls to "Insurance", no
+  browser errors.
 
 ## Next: the user
 
-- [ ] On the phone: restart the API and `agent.server` with `--host 0.0.0.0` (steps in
-  `web/README.md`), allow Python on private networks when Windows asks, and open
-  http://192.168.2.129:8000. Typing works there; voice needs https.
-- [ ] Restart the API and `agent.server` (and `agent.voice dev` for voice): the running ones
-  have the old code, so the new page would get 422 errors on a sort. Then look at the new web
-  app and say what to change.
+- [ ] On the phone: open http://192.168.2.129:8000 (the servers already run with
+  `--host 0.0.0.0`, and the firewall allows them). Typing works there; voice needs https.
+- [ ] Decide: mark the home Wi-Fi Private and allow Python on Private networks only.
+- [ ] Decide the TTS order for the voice tests (`TTS_PROVIDERS` in `.env`: now `speechify`), and
+  say yes to the cost: run A (core check 2 by voice after a manual sort by km, then a visit,
+  about 4 min, about $0.06) and run B (the 8-step demo story, about 6 min, about $0.12).
+- [x] Restart the API and `agent.server` with the new code (13 Dec, 08:25).
+- [ ] Look at the new web app and say what to change.
+- [ ] Is UP14X8704 a real number plate? If it is someone's (yours too), change it to a made-up
+  one before the demo goes public: the table gives it made-up challans.
 - [ ] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`: are "4 लाख",
   "listing 777" and "2.2 लाख" spoken right?
 - [x] Restart the API (`uv run uvicorn api.main:app`), start `agent.server` on port 8001, and
@@ -429,6 +458,9 @@ committed).
 - By week 6: hosting the web app and API. The plan says Google Cloud Run, which needs a Google
   Cloud account with billing. A VPS is the other option.
 - Challan check by voice (the user's later feature): the menu and home show it as "coming
-  soon". A vehicle number or driving licence number is personal data, and the plan's safety
-  rules say never to ask for or accept ID details, so its rules (what to accept, what to keep)
-  need a decision first. Where the challan data comes from is open too.
+  soon", and the demo table exists (13 Dec). A vehicle number, a driving licence number and its
+  application number are personal data, and the plan's safety rules say never to ask for or
+  accept ID details, so its rules (what to accept, what to keep, what to say back) need a
+  decision before the agent or an API takes them. Where real challan data would come from is
+  open too.
+- Insurance (shown as "coming soon" since 13 Dec): what it does is not decided.
