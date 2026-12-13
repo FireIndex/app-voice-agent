@@ -24,8 +24,9 @@ real agent and a fake mic: core check 2 and a visit row with the room name passe
 story passed steps 1-7 (step 8's "हाँ" was misheard, so the agent asked again). The 10 core
 checks now run typed by script (`evals/check_core.py`): 10 of 10 pass. Later on 13 Dec: Krisp
 voice isolation against background voices and noise, and the demo plate is now UP14X8705. Since
-13 Dec the user does no more "without AI" tasks. Next: Level 6 (week 5), whose plan waits for
-the user's yes (below, "Next: Claude"); the user's own voice test.
+13 Dec the user does no more "without AI" tasks. Level 6 (13 Dec): tracing in Langfuse with
+private numbers masked, and the guardrails (retry, tool-call limit, long messages); the daily
+limit and the user's own voice test wait (the user, 13 Dec).
 
 ## Done
 
@@ -363,7 +364,7 @@ the user's yes (below, "Next: Claude"); the user's own voice test.
   CORS all answer. No firewall prompt will come: Windows already allows this uv Python (3.12.13,
   which `cpython-3.12-windows-x86_64-none` links to). But the Wi-Fi "IRONMAN 2" is marked
   Public and so is that rule, so on any public Wi-Fi these servers are open too. Better: mark the
-  home Wi-Fi Private and allow Python on Private only (the user decides).
+  home Wi-Fi Private and allow Python on Private only. The user chose not to (13 Dec).
 - Found 13 Dec: the user's `.env` had `TTS_PROVIDERS=speechify`, not `gemini,speechify` as
   decided on 12 Dec. The user chose Gemini first again, and `.env` now says `gemini,speechify`.
 - Expected voice answers (13 Dec, from the API): the demo search sorted by km gives 24 (35,000
@@ -565,11 +566,44 @@ the user's yes (below, "Next: Claude"); the user's own voice test.
   - Krisp: about 21 of the 100 free minutes are used, some by Claude's test scripts running
     twice by mistake.
 
+- Level 6: tracing and guardrails (13 Dec, the user asked for steps 2 and 3; step 1 works,
+  the user says; the daily limit waits):
+  - Tracing (`agent/tracing.py`, FR-22): every typed and spoken turn goes to Langfuse (keys in
+    `.env`, region JP): one trace per turn with each LLM call, tool call, time, tokens and
+    cost, the chat's turns together under Sessions, tagged "typed" or "voice". `mask` hides
+    vehicle, licence, challan, Aadhaar and phone numbers and emails before sending; listing
+    IDs, prices, km and dates stay (it hides a little too much, such as "in 5 km 2014", rather
+    than too little). The voice worker's log lines are masked too. Tests turn tracing off
+    (`evals/conftest.py`). Added `langfuse` 5.3.0.
+  - Checked with the real agent (about 7 calls): 2 typed turns and 1 turn through `llm_node`
+    (the voice path, text only) reached Langfuse. "UP14X8705" and "यूपी 14 एक्स 8705" never
+    did: no "8705" anywhere in the data, "[VEHICLE NO.]" instead. Langfuse knows gpt-6-luna's
+    price: a turn costs about $0.0003 (most input comes from the cache). Langfuse Cloud removed
+    `GET /api/public/traces` on 16 Nov 2026: scripts read `/api/public/v2/observations`.
+  - Guardrails: a failed API call (no answer, timeout or 5xx) is tried once more after 0.5 s
+    (`call_api` in `agent/tools.py`; every call is safe to repeat). A second failure goes to the
+    LLM as the tool's error, so it says sorry: before, an API that was down crashed the turn
+    (LangGraph's ToolNode passed only wrong-argument errors to the LLM). After 8 tool calls in
+    one turn the LLM must answer with what it has (`answer_now`: tools sent, but "none" may be
+    called); checked with the real LLM at a limit of 1: it searched once, then answered. A
+    message over 1,000 characters gets a fixed reply without an LLM call, and only a note of it
+    stays in the chat; the web page's input stops at 1,000, and `/chat` refuses bodies over
+    10,000.
+  - `evals/check_core.py` after these changes: 9 of 10. Check 1 failed on the LLM, not the new
+    code: after "Haan." it replied "Demo request saved, ID 116." plus one Kannada word, as a
+    Gujarati word once did on 6 Dec. So a code guardrail now drops the letters of another
+    Indian script (Bengali to Malayalam) from every reply (`without_other_scripts` in
+    `agent/graph.py`; the voice cleans each streamed piece before it is spoken). Check 1 again:
+    pass. 7 new checks in `evals/test_guardrails.py`; 61 in all pass.
+  - All 10 core checks again, before the commit: 9 of 10. Check 9 failed on the LLM: it said
+    "डेमो request सेव हो गई है", the Hindi for "Demo request saved" (one row, ID 128, and the
+    same ID again, as it should). The prompt now says to keep those three words in English in
+    a Hindi reply, as they mark the request as a demo. Checks 1, 8 and 9 again: 3 of 3 pass.
+
 ## Next: the user
 
-- [ ] On the phone: open http://192.168.2.129:8000 (the servers already run with
-  `--host 0.0.0.0`, and the firewall allows them). Typing works there; voice needs https.
-- [ ] Decide: mark the home Wi-Fi Private and allow Python on Private networks only.
+- [x] On the phone: open http://192.168.2.129:8000 (typing works there; voice needs https).
+  Closed as not important (the user, 13 Dec).
 - [x] Decide the TTS order and say yes to the voice tests (13 Dec): Gemini first, Speechify the
   backup; runs A and B are done (above, "Voice tests in the web app").
 - [x] Restart the API, `agent.server` and `agent.voice dev` with the state-code rule and
@@ -577,11 +611,12 @@ the user's yes (below, "Next: Claude"); the user's own voice test.
 - [x] Restart the API and `agent.server` with the new code (13 Dec, 08:25).
 - [x] Restart the API, `agent.server` and `agent.voice dev` with the challan code (13 Dec,
   09:38). The user tested the challan check.
-- [ ] Look at the new web app and say what to change.
+- [x] Look at the new web app and say what to change. Closed as not important (the user, 13 Dec). The user reviewed it
+  on 13 Dec (above) and has used it since.
 - [x] Is UP14X8704 a real number plate? Yes, of a 15-year-old bike (the user, 13 Dec). The
   demo plate is now UP14X8705 (the user's choice, 13 Dec).
-- [ ] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`: are "4 लाख",
-  "listing 777" and "2.2 लाख" spoken right?
+- [x] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`. Closed as not important (the user, 13 Dec).
+  The voice tests already used both voices.
 - [x] Restart the API (`uv run uvicorn api.main:app`), start `agent.server` on port 8001, and
   try the web app at http://127.0.0.1:8000 (steps in `web/README.md`).
 - [x] The 17-turn test chat in the web app (12 Dec, all 17 turns from the start): 17 of 17
@@ -591,7 +626,8 @@ the user's yes (below, "Next: Claude"); the user's own voice test.
   asked "MUV/SUV में खोजूँ?" three times. In Gurgaon it found the 7 seater 16824 (Mahindra TUV
   300, ₹5.1 lakh). So in turn 17, "pehli wali" was 8974, the first card on screen: the agent
   read back 8974, Gurgaon, Saturday 19 December 2026, asked, and saved nothing. Every Hindi
-  reply was Devanagari. Turns took 3.7-19.5 s. Not fixed yet (the user decides):
+  reply was Devanagari. Turns took 3.7-19.5 s. Left as they are, not important (the user,
+  13 Dec):
   - "7 seater": a prompt rule could search MUV and SUV at once, or ask once before searching.
     Turns 8-10 took 10.7-19.5 s.
   - Turn 6's compare did not name ABS and EBD (only in 3514's list), and the reply was about
@@ -611,38 +647,35 @@ the user's yes (below, "Next: Claude"); the user's own voice test.
 - [x] Level 4: break one thing on purpose (Claude, at the user's request, 13 Dec; above).
 - [x] Speechify: the key hit its monthly spend cap (402) on 12 Dec. It works again: it spoke
   every reply in the 13 Dec voice tests.
-- [ ] Listen to `evals/tts_samples/fallback_gemini.wav` (Gemini through LiveKit's plugin).
+- [x] Listen to `evals/tts_samples/fallback_gemini.wav`. Closed as not important (the user, 13 Dec).
 - [x] Level 5, step 1: `uv run python -m agent.voice console` (voice tests 2-4, 12 Dec).
 - [x] Restart `agent.server` and `agent.voice dev` for the off-topic rule, the new plate, the
   Krisp filter, the word rule and `min_delay` 0.7 (the user, 13 Dec; then the TV run).
 - [x] Restart `agent.server` and `agent.voice dev` for the script rule and `min_delay` 1.0
   (the user, 13 Dec, 14:35).
-- [ ] Restart `agent.server` and `agent.voice dev` (Ctrl+C, then the same command) for the
-  prompt fixes made after 14:35: features only when named, no other script even when repeating
-  the user's words, English for an English message.
+- [x] Restart `agent.server` and `agent.voice dev` for the prompt fixes made after 14:35 (the
+  user, 14:53).
+- [x] Restart `agent.server` and `agent.voice dev` for tracing and the guardrails (the user,
+  13 Dec, 15:16). Each chat now shows up in Langfuse under Sessions.
+- [ ] Restart `agent.server` and `agent.voice dev` once more for the "Demo request saved"
+  wording (a prompt change after 15:16).
 - [x] Decide `min_delay` (the user, 13 Dec): 1.0. 0.7 still cut 3-4 of the 7 recorded lines at
   their 0.7-0.9 s pauses. Measured by voice: at 1.0 none of the 7 was cut (above).
-- [ ] Your own voice test in the web app (the 13 Dec runs used recorded and made-up voices):
-  the line-by-line script is in core check 1 (`evals/core/core_checks.md`), plus the challan
-  check and the PM question. Paid: Deepgram, gpt-6-luna and the voice.
+- [ ] Your own voice test in the web app: left for now (the user, 13 Dec). The 13 Dec runs used
+  recorded and made-up voices; the line-by-line script is in core check 1
+  (`evals/core/core_checks.md`), plus the challan check and the PM question. Paid: Deepgram,
+  gpt-6-luna and the voice.
 - [x] Decided 13 Dec: show the greeting once, read back a number without a state code, and
   Speechify first (above, "After the voice tests").
 
 ## Next: Claude
 
-- [ ] Level 6 (week 5), proposed by Claude on 13 Dec; waits for the user's yes. Each step is
-  checked with `evals/check_core.py`. The paid runs are small (gpt-6-luna), except step 5.
-  - [ ] 1. Multi-step requests: "pehli do compare karo aur jo kam chali hai use shortlist kar
-    do" in one turn. Add it to `evals/check_core.py` as an extra check; fix the prompt only if
-    it fails.
-  - [ ] 2. Tracing (FR-22): every typed and spoken turn in Langfuse (keys are in `.env`): the
-    LLM calls, tool calls, time and cost, with phone, vehicle, licence and challan numbers
-    masked before they leave this computer.
-  - [ ] 3. Retries and guardrails: a failed API call is tried once more (`request_visit` is
-    safe to retry); a turn stops after a set number of tool calls; a too-long message is
-    refused.
-  - [ ] 4. A daily limit (FR-23): new chats and voice passes stop after a set number a day,
-    with a friendly message; tested with the limit at 2.
+- [ ] Level 6 (week 5), proposed by Claude on 13 Dec; the user said which steps to do.
+  - [x] 1. Multi-step requests ("pehli do compare karo aur jo kam chali hai use shortlist kar
+    do" in one turn): the user says it works (13 Dec); no extra check added.
+  - [x] 2. Tracing (FR-22), 13 Dec (below, "Level 6: tracing and guardrails").
+  - [x] 3. Retries and guardrails, 13 Dec (below).
+  - [ ] 4. A daily limit (FR-23): left for now (the user, 13 Dec).
   - [ ] 5. All 10 core checks by voice (the Level 6 "done when"): the 13 Dec voice runner
     (fake mic, recorded and made-up lines) moved into `evals/`. Paid: about 15 minutes of
     voice, about $0.25; ask first.
@@ -652,11 +685,11 @@ the user's yes (below, "Next: Claude"); the user's own voice test.
   calls: `evals/check_core.py` (13 Dec, above).
 - [x] Week 4 (voice): a check for the script of each reply (in `evals/check_core.py`), and how
   the TTS reads slashes and long dashes (Speechify: fine; 13 Dec, above).
-- [ ] Level 5 plan (agreed 12 Dec). Each voice test is paid: ask first.
+- [x] Level 5 plan (agreed 12 Dec): all 6 steps done (13 Dec).
   - [x] 1. `agent/voice.py`: Deepgram, our graph through `llm_node`, Speechify (above).
   - [x] 2. TTS from `TTS_PROVIDERS` with `FallbackAdapter`; Deepgram `language_hint`; the
     clips streamed (above).
-  - [ ] 3. Turn-taking and time. [x] `time:` logs; wrong languages gone (voice test 3);
+  - [x] 3. Turn-taking and time. [x] `time:` logs; wrong languages gone (voice test 3);
     effort stays "medium"; wait words tried and removed (the user); background noise: Krisp
     voice isolation and `min_words` 1 (13 Dec). [x] Cut turns: `min_delay` 1.0 (the user chose
     it on 13 Dec, after 0.5 and 0.7 cut the 7 recorded lines; at 1.0 none was cut). Each LLM call takes about 1.9 s and a tool turn
@@ -676,8 +709,8 @@ the user's yes (below, "Next: Claude"); the user's own voice test.
   Cloud account with billing. A VPS is the other option.
 - Challan check: the rules (13 Dec) are Claude's proposal, made when the user asked to complete
   it; they are in the plan's safety rules, and the user may change them. Still open: where real
-  challan data would come from, and the logs: the voice worker's terminal log prints the user's
-  words, so a spoken number too; week 5 tracing (Langfuse) must hide such numbers.
+  challan data would come from. The logs are done (13 Dec): the voice worker's log lines and
+  Langfuse get the numbers masked (LiveKit's own debug logs are not checked).
 - Insurance (shown as "coming soon" since 13 Dec): what it does is not decided.
 - Voice cost when the demo goes public (week 6): Speechify speaks first since 13 Dec (Gemini
   allows 100 requests a day, one per sentence). Speechify's credits and spend cap then set how

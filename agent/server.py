@@ -47,7 +47,9 @@ CHATS: dict[str, list] = {}
 
 class ChatRequest(BaseModel):
     session_id: str = Field(min_length=1, description="Made by the browser when the page opens")
-    text: str = Field(min_length=1, max_length=1000)
+    # Over MAX_MESSAGE_CHARS (1,000) run_turn answers kindly, without the LLM. Bodies longer
+    # than this are refused at the door with a 422.
+    text: str = Field(min_length=1, max_length=10_000)
     screen: Screen
 
 

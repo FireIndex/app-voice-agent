@@ -89,7 +89,8 @@
       <form id="chat-form" class="composer">
         <!-- Level 5: talk instead of typing (FR-1) -->
         <button id="mic" class="round-button mic" type="button"></button>
-        <input id="chat-input" autocomplete="off" aria-label="Your message"
+        <!-- maxlength: the agent refuses longer messages (MAX_MESSAGE_CHARS in agent/graph.py) -->
+        <input id="chat-input" autocomplete="off" aria-label="Your message" maxlength="1000"
                placeholder="Delhi mein 4 lakh tak ki CNG hatchback…">
         <button class="round-button send" title="Send" data-icon="send"></button>
       </form>

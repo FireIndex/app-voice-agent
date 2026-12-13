@@ -32,10 +32,11 @@ from livekit.agents import (
 )
 from livekit.plugins import silero
 
-from agent.graph import graph, turn_start
+from agent.graph import graph, too_long, turn_start, without_other_scripts
 from agent.screen import Screen, apply_change
 from agent.speech import make_noise_filter, make_stt, make_tts
 from agent.tools import API_URL, api_is_up
+from agent.tracing import mask_text
 
 # The same first words as the web app's chat (demo story, step 1)
 GREETING = "नमस्ते! किस city में और कितने budget तक की गाड़ी दिखाऊँ?"
@@ -105,10 +106,17 @@ class CarAgent(Agent):
         user_text = " ".join(m.text_content or "" for m in new).strip()
         if not user_text:
             return
-        logger.info("user: %s", user_text)
+        logger.info("user: %s", mask_text(user_text))  # no vehicle or phone number in the log
+
+        refusal = too_long(user_text)  # a long message gets a fixed reply, no LLM call
+        if refusal:
+            self.messages += refusal
+            self.heard.update(m.id for m in new)
+            yield refusal[-1].text
+            return
 
         graph_input, config = turn_start(
-            self.messages, user_text, self.screen, self.session_id, self.change_screen
+            self.messages, user_text, self.screen, self.session_id, self.change_screen, "voice"
         )
         chat = graph_input["messages"]
         modes = ["messages", "values"]  # the LLM's words as they come, and the chat after each step
@@ -118,13 +126,15 @@ class CarAgent(Agent):
                 continue
             piece, step = data
             # Speak only the LLM's own words: this stream also carries the tools' JSON results
-            if step["langgraph_node"] == "llm" and isinstance(piece, AIMessageChunk) and piece.text:
-                yield piece.text
+            if step["langgraph_node"] == "llm" and isinstance(piece, AIMessageChunk):
+                words = without_other_scripts(piece.text)  # never speak a Kannada or Gujarati word
+                if words:
+                    yield words
 
         # Saved only after the whole turn, so a stopped turn leaves no half step in the chat
         self.messages = chat
         self.heard.update(m.id for m in new)
-        logger.info("agent: %s", chat[-1].text)
+        logger.info("agent: %s", mask_text(chat[-1].text))
 
 
 class TurnTimes:

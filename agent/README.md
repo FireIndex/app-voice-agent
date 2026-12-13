@@ -71,5 +71,24 @@
     computer's mic and speakers. With headphones, the agent does not hear itself. For the web
     app, `uv run python -m agent.voice dev` joins LiveKit Cloud and waits for visitors. Each turn is logged: your words, screen changes, the reply,
     and the times (`time:` lines): how soon the agent spoke after you stopped, the graph's
-    first words, the voice's first audio. Checks with a fake LLM:
+    first words, the voice's first audio. Vehicle, licence, challan and phone numbers are
+    hidden in these lines (`mask_text`). Checks with a fake LLM:
     `uv run pytest evals/test_voice.py`.
+- **Week 5 (Level 6):** tracing and guardrails, for the typed and the spoken turn alike.
+  - `tracing.py`: every turn goes to Langfuse (keys in `.env`; open `LANGFUSE_BASE_URL`):
+    one trace per turn, with each LLM call, tool call, time, tokens and cost, and the chat's
+    turns together under Sessions (the session ID). Tagged "typed" or "voice". `mask` hides
+    vehicle, licence, challan, Aadhaar and phone numbers and emails before anything is sent;
+    listing IDs, prices, km and dates stay. Without the keys nothing is traced; tests turn it
+    off (`evals/conftest.py`). Langfuse prices gpt-6-luna by itself: a turn costs about
+    $0.0003. To read traces by script, use `GET /api/public/v2/observations` (Langfuse Cloud
+    removed `/api/public/traces` on 16 Nov 2026).
+  - Guardrails: each API call is tried once more when it fails (`call_api` in `tools.py`); a
+    second failure goes to the LLM as the tool's error, so it says sorry and the turn does not
+    crash (`tool_error` in `graph.py`). After `MAX_TOOL_CALLS` (8) in one turn, the LLM must
+    answer with what it has (`answer_now`, tools off). A message over `MAX_MESSAGE_CHARS`
+    (1,000) gets a fixed reply without an LLM call, and only a note of it stays in the chat;
+    the web page's input stops at 1,000 too. Letters of another Indian script (Bengali to
+    Malayalam) are dropped from every reply, as the LLM now and then slips in a Kannada or
+    Gujarati word (`without_other_scripts`). Checks with a fake LLM:
+    `uv run pytest evals/test_guardrails.py`.

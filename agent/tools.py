@@ -3,7 +3,8 @@ check_challans is the first tool of the challan check, the second service of the
 
 The LLM sees each tool's name, docstring and argument schema, and decides when to call it.
 An error from the API (for example 422: a wrong limit) goes back to the LLM as the tool
-result, so it can fix its call or tell the user.
+result, so it can fix its call or tell the user. A call that fails (no answer, or a server
+error) is tried once more (call_api).
 
 Level 4: some tools also change the screen (agent/screen.py). They send the change through
 send_to_screen, a function that whoever runs the graph puts in the config. request_visit takes
@@ -12,6 +13,7 @@ LangChain fills in every argument typed RunnableConfig by itself.
 """
 
 import os
+import time
 from datetime import date
 
 import httpx
@@ -27,6 +29,21 @@ load_dotenv()  # puts API_URL into os.environ, if .env has it
 
 API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000")
 http = httpx.Client(base_url=API_URL, timeout=10)  # one client: it reuses the connection
+RETRY_WAIT = 0.5  # seconds before the second try
+
+
+def call_api(method: str, path: str, **kwargs) -> httpx.Response:
+    """One call to our API, tried once more if it fails: no connection, a timeout or a server
+    error (5xx). Every call is safe to repeat: they only read, and request_visit saves the same
+    visit only once. A second failure goes to the LLM as the tool's error (graph.py)."""
+    try:
+        response = http.request(method, path, **kwargs)
+        if response.status_code < 500:
+            return response
+    except httpx.TransportError:
+        pass  # tried once more below
+    time.sleep(RETRY_WAIT)
+    return http.request(method, path, **kwargs)
 
 
 def result_text(response: httpx.Response) -> str:
@@ -56,7 +73,7 @@ def search_listings(config: RunnableConfig, **limits) -> str:
     sort_by says otherwise, plus total_found and total_pages. Send only the limits the user
     said, and leave the others out. The results appear on the screen by themselves."""
     given = {name: value for name, value in limits.items() if value is not None}
-    response = http.get("/listings", params=given)
+    response = call_api("GET", "/listings", params=given)
     if response.status_code == 200:  # the screen shows what the user hears, even no results
         found = response.json()
         change = {
@@ -73,14 +90,14 @@ def search_listings(config: RunnableConfig, **limits) -> str:
 def get_listing(listing_id: int) -> str:
     """One listing with its car's specs (year, km, mileage, seats, power, ...) and feature list.
     Use it for spec questions. An empty (null) spec means "not in our data"."""
-    return result_text(http.get(f"/listings/{listing_id}"))
+    return result_text(call_api("GET", f"/listings/{listing_id}"))
 
 
 @tool
 def compare_listings(listing_ids: list[int], config: RunnableConfig) -> str:
     """Put 2 or 3 listings side by side. Then say the main differences, and follow its notes.
     The compare page opens by itself."""
-    response = http.get("/compare", params={"listing_ids": listing_ids})
+    response = call_api("GET", "/compare", params={"listing_ids": listing_ids})
     if response.status_code == 200:
         send_to_screen(config, {"action": "compare", "listing_ids": listing_ids})
     return result_text(response)
@@ -94,7 +111,7 @@ def check_feature(listing_id: int, feature_names: list[FeatureName]) -> str:
     is "Leather Seats". A similar name is not enough. If no name fits, send an empty list.
     The answer is "yes" or "not in our data", never "no"."""
     params = {"feature_names": feature_names}
-    return result_text(http.get(f"/listings/{listing_id}/features", params=params))
+    return result_text(call_api("GET", f"/listings/{listing_id}/features", params=params))
 
 
 @tool
@@ -121,7 +138,7 @@ def update_ui(
     if action == "go_back" and not config["configurable"]["screen"].history:
         return "Error: there is no page to go back to."
     for listing_id in ids:  # never show a listing that does not exist
-        if http.get(f"/listings/{listing_id}").status_code == 404:
+        if call_api("GET", f"/listings/{listing_id}").status_code == 404:
             return f"Error: there is no listing {listing_id}."
     send_to_screen(config, {"action": action, "listing_ids": ids, "page": page})
     return "OK"
@@ -137,7 +154,7 @@ def request_visit(listing_id: int, visit_date: date, config: RunnableConfig) -> 
         "listing_id": listing_id,
         "visit_date": visit_date.isoformat(),
     }
-    return result_text(http.post("/visits", json=details))
+    return result_text(call_api("POST", "/visits", json=details))
 
 
 @tool
@@ -146,7 +163,7 @@ def check_challans(number: str, config: RunnableConfig) -> str:
     or a challan number. Send it in capital English letters and digits, for example UP14X8705.
     Returns which kind of number it was, the challans (newest first) and the fines still to
     pay. The challans appear on the screen by themselves."""
-    response = http.post("/challans", json={"number": number})  # POST: no number in any log
+    response = call_api("POST", "/challans", json={"number": number})  # POST: in no log
     if response.status_code == 200:
         send_to_screen(config, {"action": "show_challans", "number": response.json()["number"]})
     return result_text(response)
