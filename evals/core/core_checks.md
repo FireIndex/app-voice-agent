@@ -4,6 +4,13 @@ The 10 checks that must pass before every release. Run them on every change: by 
 then by voice. Tool calls, numbers and listing IDs are checked exactly against the `listings` and
 `variants` tables; free-text answers by an LLM judge plus your own spot checks.
 
+**Typed, by script:** `uv run python -m evals.check_core` (the API must run; about 45
+gpt-6-luna calls, about $0.03). It types each check's chat to the real agent and checks the tool
+calls, the screen, the saved visit, the listing IDs and numbers in the reply, and the script of
+every reply (Devanagari for a Hindi or Hinglish message). Free text is only checked roughly, by
+key words: read the printed replies too. `uv run python -m evals.check_core 2 7` runs only
+checks 2 and 7.
+
 **Test data** comes from the demo subset (see data/README.md). Rebuilding the tables keeps the same listing IDs.
 
 ## 1. The main flow
@@ -85,3 +92,4 @@ then by voice. Tool calls, numbers and listing IDs are checked exactly against t
 | Date | Typed (of 10) | Voice (of 10) | Failed checks and notes |
 | --- | --- | --- | --- |
 | 13 Dec 2026 | not run | 4 run: 2, 6 and 8 pass; 1 passes steps 1-7 | Web app, real agent, a fake mic playing recorded and made-up lines. Check 1, step 8: "हाँ" was heard as "Ah", so the agent asked again and saved nothing. Check 8 saved request 62 for listing 24, with the room name as the session. |
+| 13 Dec 2026 | 10 of 10 (`evals/check_core.py`) | not run | The first run gave 6 of 10: all 4 failures were the script's own (a comma after a listing ID; "Demo request saved" taken as English). Fixed, then 1, 2, 8 and 9 passed. 74 LLM calls in all. |

@@ -31,6 +31,9 @@ web app (`web/`) at http://127.0.0.1:8000.
   one value or more ("CNG ya petrol": `?fuel=CNG&fuel=Petrol`). `transmission` takes one,
   because "manual ya automatic" means no limit. An unknown limit gets a 422 error instead of
   being ignored, so a search never quietly drops one.
+- The limits live in `search_filters.py` (`SearchFilters`), which has no database code: the
+  agent gives them to its LLM as the search tool's schema, so its machine needs no
+  `DATABASE_URL`, only the name lists in `data/`.
 - `carmaker`, `model` and `features` take only names from our data (`names.py` reads the lists
   in `data/`): "sirf Audi" is `?carmaker=Audi`, "Swift" is `?model=Maruti Swift`. `features`
   is a SQL condition too, so every car found has all of them, not only some of the 5 shown:

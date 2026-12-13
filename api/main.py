@@ -18,7 +18,8 @@ from api.compare_listings import Comparison, compare_listings
 from api.get_listing import ListingDetail, get_listing
 from api.names import FeatureName
 from api.request_visit import SavedVisit, VisitRequest, request_visit
-from api.search_listings import SearchFilters, SearchResult, search_listings
+from api.search_filters import SearchFilters
+from api.search_listings import SearchResult, search_listings
 
 app = FastAPI(
     title="Kaunsi Gaadi? API",

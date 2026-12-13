@@ -21,8 +21,10 @@ af6b3b6). On 13 Dec the challan check went live (the user asked): a demo table, 
 /challans`, the agent's `check_challans` tool and a challans page; insurance shows as "coming
 soon" (below). Also on 13 Dec (the user said yes), steps 4-6 by voice in the web app, with the
 real agent and a fake mic: core check 2 and a visit row with the room name passed, and the demo
-story passed steps 1-7 (step 8's "हाँ" was misheard, so the agent asked again). Next: the
-user's own voice test, and the user's `min_delay` change.
+story passed steps 1-7 (step 8's "हाँ" was misheard, so the agent asked again). The 10 core
+checks now run typed by script (`evals/check_core.py`): 10 of 10 pass. Next: Level 6 (week 5),
+whose plan waits for the user's yes (below, "Next: Claude"); the user's own voice test; and the
+user's `min_delay` change.
 
 ## Done
 
@@ -454,6 +456,20 @@ user's own voice test, and the user's `min_delay` change.
     "अब चौदह गुना आठ हज़ार सात सौ चार" was read back as 14X8704 and the whole number asked
     for, twice; "हाँ, UP 14 X 8704", "UP14X8704" and "यूपी 14 एक्स 8704" were checked at once
     (2 challans, ₹1,000). 54 checks pass.
+- Claude's open tasks (13 Dec, the user asked to do them all):
+  - `evals/check_core.py` types the 10 core checks to the real agent and checks the tool calls,
+    the screen, the saved visit, the listing IDs and numbers in the reply, and the script of
+    every reply (Devanagari for a Hindi or Hinglish message, English for English, never
+    another Indian script). A manual sort is done as the page does it. First run: 6 of 10, but
+    all 4 failures were the script's own (a comma after a listing ID; "Demo request saved" taken
+    as English); fixed, then 1, 2, 8 and 9 passed: 10 of 10. 74 LLM calls in all, about $0.05.
+    Results in the core checks log. With it, FR-2 and FR-20 are Done in the plan.
+  - Slashes and long dashes: Speechify reads "MUV/SUV" as "MUV SUV" (no "slash") and a long
+    dash as a pause (checked by speaking 3 sentences and writing them down with Deepgram), so no
+    change. Gemini, the backup, was not checked: its quota was used up.
+  - `SearchFilters` and `PAGE_SIZE` moved to `api/search_filters.py`, which has no database
+    code. The agent now imports without `DATABASE_URL` (checked: `api.db` is not loaded); it
+    still needs the name lists in `data/`.
 
 ## Next: the user
 
@@ -462,10 +478,8 @@ user's own voice test, and the user's `min_delay` change.
 - [ ] Decide: mark the home Wi-Fi Private and allow Python on Private networks only.
 - [x] Decide the TTS order and say yes to the voice tests (13 Dec): Gemini first, Speechify the
   backup; runs A and B are done (above, "Voice tests in the web app").
-- [ ] Restart the API, `agent.server` and `agent.voice dev` (Ctrl+C, then run each again). They
-  run the 09:38 code: the API has no state-code rule, the agents have the old prompt, and the
-  voice worker read `TTS_PROVIDERS=speechify`, so it has no backup voice. Claude could not stop
-  them (they are yours). The page's greeting fix needs only a page reload.
+- [x] Restart the API, `agent.server` and `agent.voice dev` with the state-code rule and
+  Speechify first (the user, 13 Dec, 11:34; checked: the API answers 14X8704 with a 422).
 - [x] Restart the API and `agent.server` with the new code (13 Dec, 08:25).
 - [x] Restart the API, `agent.server` and `agent.voice dev` with the challan code (13 Dec,
   09:38). The user tested the challan check.
@@ -515,11 +529,27 @@ user's own voice test, and the user's `min_delay` change.
 
 ## Next: Claude
 
-- [ ] Maybe: a script in `evals/` that types the core-check chats to the agent and checks its
-  tool calls (week 5 needs it anyway).
-- [ ] Week 4 (voice): replies must be Devanagari for the TTS; one typed reply was Roman, and one
-  had a Gujarati word. Add a check for the script to the week-5 tests. Replies also have
-  slashes ("MUV/SUV", "mileage/boot") and long dashes (—): check how the TTS reads them.
+- [ ] Level 6 (week 5), proposed by Claude on 13 Dec; waits for the user's yes. Each step is
+  checked with `evals/check_core.py`. The paid runs are small (gpt-6-luna), except step 5.
+  - [ ] 1. Multi-step requests: "pehli do compare karo aur jo kam chali hai use shortlist kar
+    do" in one turn. Add it to `evals/check_core.py` as an extra check; fix the prompt only if
+    it fails.
+  - [ ] 2. Tracing (FR-22): every typed and spoken turn in Langfuse (keys are in `.env`): the
+    LLM calls, tool calls, time and cost, with phone, vehicle, licence and challan numbers
+    masked before they leave this computer.
+  - [ ] 3. Retries and guardrails: a failed API call is tried once more (`request_visit` is
+    safe to retry); a turn stops after a set number of tool calls; a too-long message is
+    refused.
+  - [ ] 4. A daily limit (FR-23): new chats and voice passes stop after a set number a day,
+    with a friendly message; tested with the limit at 2.
+  - [ ] 5. All 10 core checks by voice (the Level 6 "done when"): the 13 Dec voice runner
+    (fake mic, recorded and made-up lines) moved into `evals/`. Paid: about 15 minutes of
+    voice, about $0.25; ask first.
+  - The user's own (without AI): one new safety rule and its check.
+- [x] A script in `evals/` that types the core-check chats to the agent and checks its tool
+  calls: `evals/check_core.py` (13 Dec, above).
+- [x] Week 4 (voice): a check for the script of each reply (in `evals/check_core.py`), and how
+  the TTS reads slashes and long dashes (Speechify: fine; 13 Dec, above).
 - [ ] Level 5 plan (agreed 12 Dec). Each voice test is paid: ask first.
   - [x] 1. `agent/voice.py`: Deepgram, our graph through `llm_node`, Speechify (above).
   - [x] 2. TTS from `TTS_PROVIDERS` with `FallbackAdapter`; Deepgram `language_hint`; the
@@ -535,8 +565,7 @@ user's own voice test, and the user's `min_delay` change.
   - [x] 6. The whole demo story by voice (13 Dec, run B: steps 1-7 pass, step 8's "हाँ" was
     misheard); the READMEs, this file, the core checks log and the plan's FR status updated.
   - [x] The challan check by voice (13 Dec): the tool ran, but the number was misheard (above).
-- [ ] The agent imports `api/` types, so its machine also needs `DATABASE_URL` set (or move the
-  types). Matters when the agent is hosted (week 6).
+- [x] The agent imports `api/` types without `DATABASE_URL` (`api/search_filters.py`, 13 Dec).
 
 ## Open decisions
 

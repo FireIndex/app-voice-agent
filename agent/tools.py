@@ -21,7 +21,7 @@ from langchain_core.tools import tool
 
 from agent.screen import Page, UiAction
 from api.names import FeatureName
-from api.search_listings import SearchFilters
+from api.search_filters import SearchFilters
 
 load_dotenv()  # puts API_URL into os.environ, if .env has it
 

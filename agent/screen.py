@@ -12,7 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from api.search_listings import PAGE_SIZE, SearchFilters
+from api.search_filters import PAGE_SIZE, SearchFilters
 
 # The pages of the web app (FR-13). "home" is the start page.
 Page = Literal["home", "results", "listing", "compare", "shortlist", "challans"]

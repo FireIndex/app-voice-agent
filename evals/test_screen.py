@@ -4,7 +4,7 @@ Run from the repo root:   uv run pytest evals/test_screen.py
 """
 
 from agent.screen import Screen, apply_change, describe_screen
-from api.search_listings import SearchFilters
+from api.search_filters import SearchFilters
 
 # The demo story's search (core check 1), as search_listings sends it to the screen
 DEMO_SEARCH = {

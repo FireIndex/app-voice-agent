@@ -23,7 +23,7 @@ import agent.graph
 from agent.screen import Screen
 from agent.server import app
 from agent.voice import CarAgent, GraphLLM, Page, TurnTimes
-from api.search_listings import SearchFilters
+from api.search_filters import SearchFilters
 
 # A tool call that needs no API: update_ui going to the shortlist page
 GO_TO_SHORTLIST = AIMessage(
