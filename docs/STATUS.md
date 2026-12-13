@@ -10,8 +10,8 @@ Search also takes a carmaker, model and features (committed). Level 4's three pa
 and committed: (1) the screen state and `update_ui`, (2) the web app, (3) `request_visit`.
 "Go back" is done (the user wrote it on 12 Dec; Claude made the review fixes at the user's
 request). The 17-turn test chat in the web app passed (12 Dec). The Level 4 answers in
-`LEARNING.md` are written (Claude, at the user's request, 12 Dec). Left for Level 4: "What I
-broke on purpose", the user's own. Level 5 (voice): the user agreed to the 6-step plan on
+`LEARNING.md` are written (Claude, at the user's request, 12 Dec), and "What I broke on
+purpose" too (Claude, at the user's request, 13 Dec). Level 5 (voice): the user agreed to the 6-step plan on
 12 Dec (below, "Next: Claude"). Steps 1-5 are built and committed (12 Dec): `agent/voice.py`
 runs our graph in LiveKit (console tests by the user passed), the web app talks ("Talk", the
 consent note) and the screen goes both ways over LiveKit RPC (checked with a fake agent). Also on
@@ -22,9 +22,11 @@ af6b3b6). On 13 Dec the challan check went live (the user asked): a demo table, 
 soon" (below). Also on 13 Dec (the user said yes), steps 4-6 by voice in the web app, with the
 real agent and a fake mic: core check 2 and a visit row with the room name passed, and the demo
 story passed steps 1-7 (step 8's "हाँ" was misheard, so the agent asked again). The 10 core
-checks now run typed by script (`evals/check_core.py`): 10 of 10 pass. Next: Level 6 (week 5),
-whose plan waits for the user's yes (below, "Next: Claude"); the user's own voice test; and the
-user's `min_delay` change.
+checks now run typed by script (`evals/check_core.py`): 10 of 10 pass. Later on 13 Dec: Krisp
+voice isolation against background voices and noise, and the demo plate is now UP14X8705. Since
+13 Dec the user does no more "without AI" tasks. Next: Level 6 (week 5), whose plan waits for
+the user's yes (below, "Next: Claude"); a restart of the voice worker (`min_delay` 1.0, the
+script rule); the user's own voice test.
 
 ## Done
 
@@ -470,6 +472,80 @@ user's `min_delay` change.
   - `SearchFilters` and `PAGE_SIZE` moved to `api/search_filters.py`, which has no database
     code. The agent now imports without `DATABASE_URL` (checked: `api.db` is not loaded); it
     still needs the name lists in `data/`.
+- After the user's answers (13 Dec):
+  - A new safety rule (the user asked): off topic gets no answer at all, not even one line
+    (before, the prompt allowed "one short line", and by voice it named the Prime Minister).
+    One friendly sentence says it cannot help with that and offers cars and challans. Also no
+    emoji in replies ("Thank you!" got "😊", which the voice would read out). Core check 10 now
+    asks "India ke Prime Minister kaun hain?"; `evals/check_core.py` also fails a reply with an
+    emoji. Typed: the PM, Modi, the army, the weather, a joke and maths got no answer; "First
+    owner ka matlab?" was still explained; check 10 passes. In the plan's safety rules.
+  - Level 4 "break one thing on purpose" (done by Claude at the user's request): without
+    `ON CONFLICT ... DO NOTHING`, a retried visit made no second row (the UNIQUE constraint) but
+    the API crashed with a 500 (`UniqueViolation`); put back, both visit tests pass. In
+    `LEARNING.md`.
+  - Level 5 `min_delay` (the user asked Claude to do it; the user then set 0.7 at 11:55): at
+    0.5, 3 of 7 of the user's recorded lines were cut at a pause in the middle (clip01, 03 and
+    05; each cut starts an LLM call for nothing), checked in the web app with the fake mic, about
+    $0.04. 0.7 is not measured yet: the voice worker that runs since 11:34 still has 0.5, and
+    Claude may not restart it. After a restart, the same 7 lines show if 0.7 is enough (1.0 if
+    not).
+  - The recorded clip01 is heard wrong through the browser every time ("Delhi Major Lakh",
+    once with a Telugu word "తొక్కి"), while the same file sent to Deepgram directly was right.
+  - UP14X8704: the user says it is a real plate, of a 15-year-old bike.
+- The user, 13 Dec: no more "without AI" tasks (the learning levels' own changes). Claude does
+  them or leaves them out.
+- The demo plate is now UP14X8705 (13 Dec, the user asked): in `data/challans.sql` (reloaded,
+  so the database has it), the API's examples, the agent's prompt and tool, the web app ("Try
+  UP14X8705"), `web/DESIGN.md`, the READMEs and the tests. The running API answers UP14X8705
+  with 2 challans and ₹1,000 to pay, and UP14X8704 with none. Older notes above say UP14X8704.
+- Background noise (13 Dec, the user: "I get distracted by background noise and background
+  words in a noisy place"). Offline tests, free (Silero on this computer; the user's 7 recorded
+  lines; made-up background voices with room echo, like a TV across the room):
+  - Silero hears speech at any loudness. One background voice 21 dB quieter than the user
+    still counted as speech, and with a far TV under the user's words the turn never ended
+    (or ended 1 s late). A higher `activation_threshold` (0.6, 0.7) or `min_speech_duration`
+    (0.2 s) changed nothing, so the VAD settings stay as they are.
+  - Krisp voice isolation (`livekit-plugins-krisp`, LiveKit Cloud; runs on this computer, has a
+    Windows build) cleans the mic before the VAD and Deepgram. At level 75 the far TV was
+    12 dB quieter but still heard as speech; at 100 the VAD heard exactly what it hears
+    without a TV, and the far TV alone was not heard at all. The user's own voice came through
+    the same (speech lengths within 0.1 s, also when quiet, at -40 dB). Fan-like noise was
+    already ignored without it. So `make_noise_filter` in `agent/speech.py` uses level 100.
+  - The tests used about 14 of LiveKit Cloud's 100 free voice-isolation minutes this month
+    (if LiveKit counts offline use). After that, $0.0012 a minute on a paid plan. If the
+    filter fails (no minutes, console mode), the sound goes through unfiltered, with an error
+    in the log.
+  - `agent/voice.py`: the filter on the visitor's mic (`room_options`), and the agent's speech
+    stops only after Deepgram has heard a word (`min_words` 1): a cough, a door or traffic
+    never stops it, a one-word "ruko" still does. Before, noise paused it and it went on after
+    2 s ("resumed false interrupted speech", the 7-8 s turns in voice test 4).
+  - The browser's own echo cancellation and noise suppression stay on (LiveKit's defaults);
+    no Krisp filter in the browser, since LiveKit says to clean the sound only once.
+  - Not checked yet: Deepgram's words after the filter, and the whole thing in a room (needs
+    the voice worker restarted; paid). A voice close to the mic (someone next to the user) is
+    not removed: the filter keeps the nearest voice.
+  - Plan doc: a "Background noise" row in the stack table.
+- TV run in the web app (13 Dec, after the user's restart; the user said yes; about $0.05):
+  Chrome with the fake mic, the user's 7 recorded lines, and a far TV (3 made-up voices with
+  room echo, 8 dB under the lines) playing the whole time, also while the agent spoke. Compared
+  with the same lines without a TV on 13 Dec (`min_delay` 0.5, no filter):
+  - The TV never reached the chat: every user message held only the user's words. The agent's
+    speech never paused (0 pauses inside a reply). Every line got its answer, as fast as
+    without a TV (the agent spoke 1.6-6.0 s after the line ended).
+  - Cut turns: still 4 of 7 at `min_delay` 0.7 (clip01, 03 and 05, as at 0.5, and once m04).
+    Silero finds pauses of 0.8, 0.9 and 0.7 s in the middle of clip01, 03 and 05, so 0.7 is too
+    short for them; 1.0 would wait for them and make every reply about 0.3 s slower. The
+    answers were right anyway, as our rule joins the words.
+  - Wrong scripts: Deepgram wrote 3 pieces in another script (Telugu twice, and clip05 "ठीक है
+    Saturday को देखने जाना है" all in Bengali); the agent then replied in Bengali. Without the TV
+    it was once Telugu. New rule in the prompt (`agent/graph.py`): our users speak only Hindi,
+    Hinglish or English; Hindi written in another script is read as Hindi and answered in
+    Devanagari. Typed with the real agent (9 calls): the Bengali, Telugu and Kannada lines from
+    the voice tests got Devanagari replies; English still got English. After the rule,
+    `evals/check_core.py`: 10 of 10 pass (47 LLM calls).
+  - Krisp: about 21 of the 100 free minutes are used, some by Claude's test scripts running
+    twice by mistake.
 
 ## Next: the user
 
@@ -484,8 +560,8 @@ user's `min_delay` change.
 - [x] Restart the API, `agent.server` and `agent.voice dev` with the challan code (13 Dec,
   09:38). The user tested the challan check.
 - [ ] Look at the new web app and say what to change.
-- [ ] Is UP14X8704 a real number plate? If it is someone's (yours too), change it to a made-up
-  one before the demo goes public: the table gives it made-up challans.
+- [x] Is UP14X8704 a real number plate? Yes, of a 15-year-old bike (the user, 13 Dec). The
+  demo plate is now UP14X8705 (the user's choice, 13 Dec).
 - [ ] Listen to `speechify_*.mp3` and `gemini_*.wav` in `evals/tts_samples/`: are "4 लाख",
   "listing 777" and "2.2 लाख" spoken right?
 - [x] Restart the API (`uv run uvicorn api.main:app`), start `agent.server` on port 8001, and
@@ -514,16 +590,22 @@ user's `min_delay` change.
   Now it says "पीछे जाने के लिए कोई पिछला पेज नहीं है". 8 screen tests, 36 in all, pass; Chrome
   tab clicks checked. The plan's `update_ui` row lists "go back".
 - [x] Restart `agent.server` (port 8001), so it runs the go-back fixes (12 Dec).
-- [ ] Level 4: break one thing on purpose, fix it without AI, and write it in `LEARNING.md`.
+- [x] Level 4: break one thing on purpose (Claude, at the user's request, 13 Dec; above).
 - [x] Speechify: the key hit its monthly spend cap (402) on 12 Dec. It works again: it spoke
   every reply in the 13 Dec voice tests.
 - [ ] Listen to `evals/tts_samples/fallback_gemini.wav` (Gemini through LiveKit's plugin).
 - [x] Level 5, step 1: `uv run python -m agent.voice console` (voice tests 2-4, 12 Dec).
-- [ ] Level 5 (without AI): tune `min_delay` in `agent/voice.py`, and write it in `LEARNING.md`.
+- [x] Restart `agent.server` and `agent.voice dev` for the off-topic rule, the new plate, the
+  Krisp filter, the word rule and `min_delay` 0.7 (the user, 13 Dec; then the TV run).
+- [ ] Restart `agent.server` and `agent.voice dev` once more (Ctrl+C, then the same command)
+  for the script rule (Hindi in Bengali or Telugu script gets a Devanagari reply) and
+  `min_delay` 1.0.
+- [x] Decide `min_delay` (the user, 13 Dec): 1.0. 0.7 still cut 3-4 of the 7 recorded lines at
+  their 0.7-0.9 s pauses; 1.0 waits for them, and every reply comes about 0.3 s later. Not
+  measured by voice yet.
 - [ ] Your own voice test in the web app (the 13 Dec runs used recorded and made-up voices):
-  with `agent.voice dev` running, open http://127.0.0.1:8000, click "Talk", and say the demo
-  story to the end ("Haan" saves) and "UP 14 X 8704 ke challan batao". Paid: Deepgram,
-  gpt-6-luna and the voice.
+  the line-by-line script is in core check 1 (`evals/core/core_checks.md`), plus the challan
+  check and the PM question. Paid: Deepgram, gpt-6-luna and the voice.
 - [x] Decided 13 Dec: show the greeting once, read back a number without a state code, and
   Speechify first (above, "After the voice tests").
 
@@ -545,7 +627,8 @@ user's `min_delay` change.
   - [ ] 5. All 10 core checks by voice (the Level 6 "done when"): the 13 Dec voice runner
     (fake mic, recorded and made-up lines) moved into `evals/`. Paid: about 15 minutes of
     voice, about $0.25; ask first.
-  - The user's own (without AI): one new safety rule and its check.
+  - The user's own (without AI) part is dropped: the user does no more such tasks (13 Dec),
+    and the off-topic rule (13 Dec) is already a new safety rule with its check.
 - [x] A script in `evals/` that types the core-check chats to the agent and checks its tool
   calls: `evals/check_core.py` (13 Dec, above).
 - [x] Week 4 (voice): a check for the script of each reply (in `evals/check_core.py`), and how
@@ -555,8 +638,9 @@ user's `min_delay` change.
   - [x] 2. TTS from `TTS_PROVIDERS` with `FallbackAdapter`; Deepgram `language_hint`; the
     clips streamed (above).
   - [ ] 3. Turn-taking and time. [x] `time:` logs; wrong languages gone (voice test 3);
-    effort stays "medium"; wait words tried and removed (the user). [ ] Cut turns: the user
-    tunes `min_delay` (their Level 5 change). Each LLM call takes about 1.9 s and a tool turn
+    effort stays "medium"; wait words tried and removed (the user); background noise: Krisp
+    voice isolation and `min_words` 1 (13 Dec). [x] Cut turns: `min_delay` 1.0 (the user chose
+    it on 13 Dec, after 0.5 and 0.7 cut the 7 recorded lines; not measured by voice yet). Each LLM call takes about 1.9 s and a tool turn
     needs two, so 1.5 s to the first audio is out of reach with this model.
   - [x] 4. Browser: consent note, "Talk" button, token endpoint, words in the chat (above).
     [x] The voice test in the web app with the real agent (13 Dec, automated).

@@ -108,8 +108,8 @@ def test_go_back_with_no_page_before():
 
 
 def test_show_challans():
-    screen = apply_change(Screen(), {"action": "show_challans", "number": "UP14X8704"})
-    assert (screen.page, screen.challan_check) == ("challans", "UP14X8704")
-    assert "Challans shown for: UP14X8704" in describe_screen(screen)
+    screen = apply_change(Screen(), {"action": "show_challans", "number": "UP14X8705"})
+    assert (screen.page, screen.challan_check) == ("challans", "UP14X8705")
+    assert "Challans shown for: UP14X8705" in describe_screen(screen)
     screen = apply_change(screen, {"action": "go_back"})
     assert screen.page == "home"

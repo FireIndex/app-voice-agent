@@ -9,7 +9,7 @@ Rules (plan: safety rules):
 - A number must start with its state code (UP, DL) or, in the Bharat series, the year and BH
   (22BH1234AA). Without it, part of the number was missed: a 422 error, so the user is asked.
 
-Try it:   uv run python -m api.check_challans "up 14 x 8704"
+Try it:   uv run python -m api.check_challans "up 14 x 8705"
 """
 
 import re
@@ -35,7 +35,7 @@ class ChallanQuery(BaseModel):
         min_length=1,
         max_length=40,
         description="A vehicle number, driving licence number or challan number, in English "
-        "letters and digits, for example UP14X8704",
+        "letters and digits, for example UP14X8705",
     )
 
 
@@ -62,7 +62,7 @@ class ChallanResult(BaseModel):
 
 
 def clean_number(number: str) -> str:
-    """"up 14 x-8704" -> "UP14X8704": people write the same number with spaces or small letters."""
+    """"up 14 x-8705" -> "UP14X8705": people write the same number with spaces or small letters."""
     return re.sub(r"[^A-Z0-9]", "", number.upper())
 
 
@@ -72,12 +72,12 @@ def check_challans(query: ChallanQuery) -> ChallanResult:
     if len(number) < 4:  # Hindi letters are removed too: "यूपी" must come as "UP"
         raise ValueError(
             f"'{query.number}' is not a vehicle, licence or challan number. Send it in English "
-            "letters and digits, for example UP14X8704."
+            "letters and digits, for example UP14X8705."
         )
     if not STARTS_RIGHT.match(number):  # by voice, "UP" was once heard as "अब" and dropped
         raise ValueError(
             f"{number} does not start with a state code such as UP or DL, so part of it is "
-            "missing. Check the whole number, for example UP14X8704."
+            "missing. Check the whole number, for example UP14X8705."
         )
 
     with engine.connect() as conn:

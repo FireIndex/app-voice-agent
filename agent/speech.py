@@ -5,13 +5,14 @@ The settings are the ones our tests picked (evals/check_stt.py, evals/check_tts.
 - Speechify simba-3.5 (Hindi voice ishita), and Gemini TTS (voice hi-in-csagent-10) as the
   backup. TTS_PROVIDERS in .env sets the order. The text must be Devanagari with English car
   words, which the system prompt in agent/graph.py asks for.
+- Krisp voice isolation at level 100 cleans the user's mic before the VAD and Deepgram hear it.
 """
 
 import os
 
 from dotenv import load_dotenv
 from livekit.agents import tts
-from livekit.plugins import deepgram, google, speechify
+from livekit.plugins import deepgram, google, krisp, speechify
 
 load_dotenv()  # puts the keys and model names from .env into os.environ
 
@@ -36,6 +37,19 @@ def make_stt() -> deepgram.STT:
         smart_format=True,  # punctuation, and numbers as digits ("4 lakh", not "four lakh")
         keyterm=KEY_TERMS,
     )
+
+
+def make_noise_filter() -> krisp.KrispVivaFilterFrameProcessor:
+    """Krisp voice isolation: keeps the voice near the mic, removes a TV, people nearby and noise.
+
+    Silero hears speech at any loudness: in our test a far TV 21 dB quieter than the user still
+    counted as speech, and with it the user's turn never ended. The filter fixed that.
+    It runs on this computer but counts minutes in LiveKit Cloud (100 free a month on the free
+    plan). Without LiveKit Cloud (console mode) or when it fails, the sound goes through as is.
+    """
+    # 100, not the default 75: at 75 the far TV was still heard as speech; the user's voice
+    # came through the same at both levels
+    return krisp.voice_isolation(noise_suppression_level=100)
 
 
 def make_speechify() -> speechify.TTS:

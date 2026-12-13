@@ -29,7 +29,7 @@ let screen = {
   compare: [],
   shortlist: [],
   history: [],
-  challan_check: null, // the number on the challans page, such as UP14X8704
+  challan_check: null, // the number on the challans page, such as UP14X8705
 };
 
 // A random ID such as 1b4e28ba-2fa1-41d2-883f-0016d3cca427. Browsers give crypto.randomUUID
@@ -407,8 +407,8 @@ async function homePage() {
             <button class="button primary" data-action="page" data-page="challans">
               Check challans ${icon("right")}
             </button>
-            <button class="button" data-action="ask" data-text="UP14X8704 ke challan batao">
-              Try UP14X8704
+            <button class="button" data-action="ask" data-text="UP14X8705 ke challan batao">
+              Try UP14X8705
             </button>
           </div>
         </div>
@@ -670,7 +670,7 @@ async function challansPage() {
     return head + form + emptyBox(
       "Check a vehicle's challans",
       "Type a vehicle, licence or challan number above, or ask the assistant.",
-      ["UP14X8704 ke challan batao"],
+      ["UP14X8705 ke challan batao"],
     );
   }
 
@@ -679,7 +679,7 @@ async function challansPage() {
     return head + form + emptyBox(
       "No challans found",
       `Our demo data has no challan for ${escape(result.number)}. Check the number.`,
-      ["UP14X8704 ke challan batao"],
+      ["UP14X8705 ke challan batao"],
     );
   }
   // A licence number is shown only by its last 4 characters, as the agent says it
@@ -762,7 +762,7 @@ function suggestions() {
   }
   if (screen.page === "shortlist" && screen.shortlist.length) return ["Results dikhao", "Wapas jao"];
   if (screen.page === "challans") {
-    if (!screen.challan_check) return ["UP14X8704 ke challan batao"];
+    if (!screen.challan_check) return ["UP14X8705 ke challan batao"];
     return ["Kitna bharna baaki hai?", "Challan kaise bharun?", "Wapas jao"];
   }
   return EXAMPLES;

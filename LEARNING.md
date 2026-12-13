@@ -272,8 +272,19 @@ After a review, two fixes followed. Only a new page is added to `history`: listi
 is no page before. A prompt rule alone was not enough: the agent still said "आप पिछले पेज पर आ
 गए", though nothing had changed. A rule in code holds better than a rule in the prompt.
 
-**What I broke on purpose, and how I fixed it:**
-Not done yet.
+**What I broke on purpose, and how I fixed it:** (done by Claude at the user's request, 13 Dec)
+I removed `ON CONFLICT (session_id, listing_id, visit_date) DO NOTHING` from the insert in
+`api/request_visit.py` and ran `uv run pytest evals/test_api.py -k request_visit_saves_once`.
+That test saves the same visit twice, as a retry would.
+
+- What broke: the second save made no second row, because the table has
+  `UNIQUE (session_id, listing_id, visit_date)`. But the database raised `UniqueViolation`, so
+  the API answered with a 500 error instead of the request ID. The agent would have told the
+  user that saving failed, while the visit was in fact saved.
+- The fix: I put the line back. Now a retry finds the row that is already there and returns the
+  same request ID, with `already_saved: true` (core check 9). Both visit tests pass again.
+- What I learned: two layers. The UNIQUE constraint in the database makes sure there is only
+  one row; `ON CONFLICT` in the code turns the duplicate into a normal answer.
 
 ---
 
@@ -302,5 +313,11 @@ check yourself.
 - What does this code do?
 - Why is it written this way?
 - If it breaks, how will I fix it?
-- The change I made without AI:
+- The change I made without AI: (the user's rule, written by Claude at the user's request,
+  13 Dec) a new safety rule: off topic gets no answer at all. Before, the prompt allowed "one
+  short line", and by voice the agent named the Prime Minister and the army's size from its own
+  memory. Now it says in one friendly sentence that it cannot help with that and offers cars
+  and challans. The check: core check 10 asks "India ke Prime Minister kaun hain?" and fails if
+  the reply names anyone; `evals/check_core.py` also fails a reply with an emoji, which the
+  voice would read out ("Thank you!" once got "आपका स्वागत है! 😊").
 - What I broke on purpose, and how I fixed it:

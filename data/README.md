@@ -40,7 +40,7 @@ the name lists the API accepts: `feature_names.txt` (165), `carmaker_names.txt` 
 | `variants` | 4,548 | One row per variant: specs, the five feature lists and `all_features` |
 | `listings` | 37,624 | One row per car for sale. `listing_id` is the raw row number |
 | `visit_requests` | grows | Demo visit requests saved by `request_visit`. A rebuild keeps them |
-| `challans` | 2 | Demo challans for the challan check: bike UP14X8704, found by its vehicle, licence or challan number |
+| `challans` | 2 | Demo challans for the challan check: bike UP14X8705, found by its vehicle, licence or challan number |
 
 Every column is explained in [schema.sql](schema.sql) and [challans.sql](challans.sql).
 

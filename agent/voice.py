@@ -28,12 +28,13 @@ from livekit.agents import (
     JobProcess,
     cli,
     llm,
+    room_io,
 )
 from livekit.plugins import silero
 
 from agent.graph import graph, turn_start
 from agent.screen import Screen, apply_change
-from agent.speech import make_stt, make_tts
+from agent.speech import make_noise_filter, make_stt, make_tts
 from agent.tools import API_URL, api_is_up
 
 # The same first words as the web app's chat (demo story, step 1)
@@ -197,8 +198,14 @@ async def entrypoint(ctx: JobContext) -> None:
         vad=ctx.proc.userdata["vad"],  # Silero, on this computer: is someone speaking?
         turn_handling={
             "turn_detection": "vad",  # the user's turn ends after a silence (no extra model)
-            "endpointing": {"min_delay": 0.5},  # seconds of silence before the agent answers
-            "interruption": {"mode": "vad"},  # the user's voice stops the agent's speech
+            # Seconds of silence before the agent answers. The user's recorded lines pause 0.7-0.9 s
+            # in the middle: 0.5 and 0.7 cut them into two turns (13 Dec)
+            "endpointing": {"min_delay": 1.0},
+            "interruption": {
+                "mode": "vad",  # the user's voice stops the agent's speech
+                # ... but only once Deepgram heard a word: a cough, a door or traffic never does
+                "min_words": 1,
+            },
             # LiveKit could start the LLM before the user has finished. Our tools change the
             # screen and save visits, so a half sentence must never run them.
             "preemptive_generation": {"enabled": False},
@@ -208,8 +215,15 @@ async def entrypoint(ctx: JobContext) -> None:
     agent = CarAgent(session_id=ctx.room.name)  # one room per visitor, so its name is the session
     if not ctx.is_fake_job():  # console mode has no browser
         await connect_page(ctx, agent)
+    # The visitor's mic is cleaned before the VAD and Deepgram hear it (a TV, people nearby)
+    mic = room_io.AudioInputOptions(noise_cancellation=make_noise_filter())
     # record=False: no audio or transcript is uploaded to LiveKit (plan: audio is not saved)
-    await session.start(agent=agent, room=ctx.room, record=False)
+    await session.start(
+        agent=agent,
+        room=ctx.room,
+        room_options=room_io.RoomOptions(audio_input=mic),
+        record=False,
+    )
     await session.say(GREETING)
 
 

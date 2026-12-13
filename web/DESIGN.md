@@ -188,7 +188,7 @@ hidden on screens below 1100px.
 5. **Services:** a card for each service besides car search, two side by side and stacked on a
    phone (`.service-card`): the icon in a soft violet box, then the kicker, the heading (28 to
    36px) and one line. 40px padding (28px on a phone). The challan check is live: a solid
-   border, "Now live", and two buttons ("Check challans", "Try UP14X8704"). Insurance is coming
+   border, "Now live", and two buttons ("Check challans", "Try UP14X8705"). Insurance is coming
    soon (`.upcoming`): a dashed border and a "Soon" badge after the kicker.
 6. **Footer:** the brand, the tagline and the demo note.
 

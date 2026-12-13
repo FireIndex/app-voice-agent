@@ -305,7 +305,7 @@ def challans(number: str) -> dict:
 
 
 def test_challans_by_vehicle_licence_or_challan_number():
-    by_vehicle = challans("UP14X8704")
+    by_vehicle = challans("UP14X8705")
     assert (by_vehicle["matched_by"], by_vehicle["found"]) == ("vehicle number", 2)
     assert by_vehicle["pending_rupees"] == 1000  # the helmet challan; the other one is paid
     # Newest first
@@ -320,8 +320,8 @@ def test_challans_by_vehicle_licence_or_challan_number():
 
 def test_challans_clean_the_number():
     # Spaces, dashes and small letters, as people type and as speech-to-text writes them
-    result = challans("up 14 x-8704")
-    assert (result["number"], result["found"]) == ("UP14X8704", 2)
+    result = challans("up 14 x-8705")
+    assert (result["number"], result["found"]) == ("UP14X8705", 2)
 
 
 def test_challans_never_carry_the_licence_number():
@@ -341,8 +341,8 @@ def test_challans_bad_numbers_are_errors():
 
 
 def test_challans_need_the_state_code():
-    # By voice "UP 14 X 8704" once came as 14X8704: the API must not answer "no challans"
-    response = client.post("/challans", json={"number": "14X8704"})
+    # By voice "UP" was once heard as "अब" and dropped: the API must not answer "no challans"
+    response = client.post("/challans", json={"number": "14X8705"})
     assert response.status_code == 422
     assert "state code" in response.json()["detail"]
     assert challans("22 BH 1234 AA")["found"] == 0  # a Bharat-series number is whole

@@ -143,7 +143,7 @@ def request_visit(listing_id: int, visit_date: date, config: RunnableConfig) -> 
 @tool
 def check_challans(number: str, config: RunnableConfig) -> str:
     """Traffic challans (demo data) for one number: a vehicle number, a driving licence number
-    or a challan number. Send it in capital English letters and digits, for example UP14X8704.
+    or a challan number. Send it in capital English letters and digits, for example UP14X8705.
     Returns which kind of number it was, the challans (newest first) and the fines still to
     pay. The challans appear on the screen by themselves."""
     response = http.post("/challans", json={"number": number})  # POST: no number in any log

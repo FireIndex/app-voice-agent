@@ -105,6 +105,9 @@ button ends the voice chat.
 - **The words:** the agent sends both sides' words as text streams (topic `lk.transcription`).
   `lk.transcribed_track_id` says whose voice it was: our mic's track means the user. The user's
   words come whole each time; the agent's reply comes in pieces, in time with its voice.
+- **The mic:** the browser's own echo cancellation and noise suppression stay on (LiveKit's
+  defaults). Background voices are removed on the agent's side (Krisp, `agent/README.md`), so
+  the page must not add Krisp's browser filter too: LiveKit says to clean the sound only once.
 - **The orb:** LiveKit's agent sets its `lk.agent.state` attribute (listening, thinking,
   speaking). The orb moves with it and the words under the assistant's name say it.
 - **Typing while voice is on:** the message goes to the voice agent (topic `lk.chat`), so there

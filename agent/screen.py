@@ -44,7 +44,7 @@ class Screen(BaseModel):
     compare: list[int] = []  # the listing IDs on the compare page
     shortlist: list[int] = []
     history: list[Page] = []  # the pages seen before, newest last, for go_back
-    challan_check: str | None = None  # the number on the challans page, such as UP14X8704
+    challan_check: str | None = None  # the number on the challans page, such as UP14X8705
 
 
 def describe_search(screen: Screen) -> str:

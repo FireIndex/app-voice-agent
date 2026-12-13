@@ -11,7 +11,7 @@ DROP TABLE IF EXISTS challans;
 -- Numbers are stored in capitals without spaces, so a lookup must clean the user's input first.
 CREATE TABLE challans (
     challan_number  text PRIMARY KEY,   -- printed on the challan
-    vehicle_number  text NOT NULL,      -- the number plate, for example UP14X8704
+    vehicle_number  text NOT NULL,      -- the number plate, for example UP14X8705
     vehicle_type    text NOT NULL,      -- bike or car
     licence_number  text,               -- the driver's licence, when the officer noted it
     offence         text NOT NULL,
@@ -30,7 +30,7 @@ INSERT INTO challans (
     challan_number, vehicle_number, vehicle_type, licence_number,
     offence, fine_rupees, challan_date, place, status
 ) VALUES
-    ('UP1400000000001', 'UP14X8704', 'bike', 'UP1420190000001',
+    ('UP1400000000001', 'UP14X8705', 'bike', 'UP1420190000001',
      'Riding without a helmet', 1000, '2026-10-18', 'Raj Nagar Extension, Ghaziabad', 'pending'),
-    ('UP1400000000002', 'UP14X8704', 'bike', 'UP1420190000001',
+    ('UP1400000000002', 'UP14X8705', 'bike', 'UP1420190000001',
      'Over speeding', 2000, '2026-11-29', 'Hapur Road, Ghaziabad', 'paid');

@@ -13,8 +13,10 @@
   - `graph.py`: the agent loop, a graph with two nodes. `llm` calls gpt-6-luna with the tools;
     if it asks for tool calls, `tools` runs them and the LLM reads the results, until it replies.
     The system prompt holds the rules from the plan (never loosen a limit, "not in our data",
-    no price or condition judgment, no loans, no ID details, read back a visit before saving it)
-    and today's date, so "Saturday ko" becomes an exact date. Its challan rules: one vehicle,
+    no price or condition judgment, no loans, no ID details, no answer at all off topic, only a
+    friendly sentence back to cars and challans, read back a visit before saving it, Hindi
+    replies in Devanagari even when speech-to-text wrote the user's Hindi in Bengali or Telugu
+    script) and today's date, so "Saturday ko" becomes an exact date. Its challan rules: one vehicle,
     licence or challan number per check, never ask for the licence number, say a licence number
     only by its last 4 characters, a number heard without its state code (UP, DL) is read back
     and asked for, never guessed, and no paying or contesting (the official e-challan website
@@ -49,7 +51,11 @@
     stream, so LiveKit asks it once per sentence, and our tier allows 100 requests a day (about
     5 demo chats). That is why Speechify speaks first (since 13 Dec).
   - `voice.py`: the LiveKit session. Silero VAD (on this computer) hears when you speak. After
-    `min_delay` seconds of silence your turn ends, and your voice stops the agent's speech.
+    `min_delay` seconds of silence your turn ends, and your voice stops the agent's speech, once
+    Deepgram has heard a word (so a cough or a door does not). In the web app, Krisp voice
+    isolation (`make_noise_filter` in `speech.py`) first removes a TV, people nearby and noise
+    from your mic: Silero hears speech at any loudness, so without it a far TV kept your turn
+    from ending. It uses LiveKit Cloud's minutes (100 free a month); in console mode it is off.
     `CarAgent.llm_node` runs our graph for each turn and passes on only the LLM's words, as they
     come. LiveKit's LangChain plugin is not used: it sends the graph only the words of the chat
     (the tool results are lost), and it would speak the tools' JSON too. `CarAgent` keeps the

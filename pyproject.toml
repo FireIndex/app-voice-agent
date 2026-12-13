@@ -16,6 +16,7 @@ dependencies = [
     "livekit-agents>=1.9.2",    # the voice agent: listens, takes turns, speaks (Level 5)
     "livekit-plugins-deepgram>=1.9.2",   # LiveKit's Deepgram speech-to-text
     "livekit-plugins-google>=1.9.2",     # LiveKit's Gemini text-to-speech (the backup voice)
+    "livekit-plugins-krisp>=0.5.2",      # Krisp voice isolation: removes background voices and noise
     "livekit-plugins-silero>=1.9.2",     # Silero VAD: is someone speaking? Runs on this computer
     "livekit-plugins-speechify>=1.9.2",  # LiveKit's Speechify text-to-speech
     "openai>=3.65.0",           # OpenAI SDK: gpt-6-luna, the agent's LLM and the feature pick
