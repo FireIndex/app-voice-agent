@@ -1,6 +1,6 @@
 # Design
 
-The look of the web app, so that every new page (such as the challan check) matches it. The
+The look of the web app, so that every new page (such as insurance) matches it. The
 values live in `style.css` (`:root` at the top), the car pictures in `cars.js`, and the page
 parts in `app.js`. When a value changes there, change it here too.
 
@@ -42,6 +42,7 @@ Other colours, used only in these places:
 | The "ready" dot | `#22c55e` |
 | The feature tick | `#16a34a` |
 | The demo banner | `--text` background, `#c9ccd6` text, the first words in white |
+| A challan's status pill | pending: `#fdecec` fill, `#c62d32` text; paid: `#e6f6ec` fill, `#1d7a45` text |
 
 ## Type
 
@@ -96,7 +97,7 @@ italic word or short phrase per heading, never a whole sentence.
 | `--round` | 20px | car cards and large car pictures |
 | `--round-sm` | 12px | small boxes |
 | 24px | | body type tiles |
-| 32px | | the "coming soon" cards |
+| 32px | | the service cards on home |
 | 999px | | buttons, chips, header links, badges (pills) |
 
 - **Borders:** 1px solid `--line`. A dashed `#d6d7de` border means "empty" or "coming soon".
@@ -116,8 +117,8 @@ it (plan: safety rules).
 The brand on the left (the orb and "Kaunsi Gaadi?", Plus Jakarta Sans 800, 18px). The links in
 the middle: pills, the active one with a light grey fill, with a count next to "Cars". On the
 right, the shortlist button (pictures of the 3 newest saved cars, a red heart and the count:
-FR-12) and the black "Talk" button. A service that is not ready shows its name in grey with a
-"Soon" badge.
+FR-12) and the black "Talk" button. "Challan check" is a link like the others. A service that is
+not ready (insurance) shows its name in grey with a "Soon" badge.
 
 ### Buttons
 
@@ -184,9 +185,11 @@ hidden on screens below 1100px.
    chat card with "Try this chat".
 4. **"The luxury shelf"** (black band): the gold italic word, white car cards and a light
    "See all" button.
-5. **"Coming next":** a dashed card for each next service (challan check, insurance), two side by
-   side and stacked on a phone: the icon in a soft violet box, then the kicker with a "Soon"
-   badge, the heading (28 to 36px) and one line. 40px padding (28px on a phone).
+5. **Services:** a card for each service besides car search, two side by side and stacked on a
+   phone (`.service-card`): the icon in a soft violet box, then the kicker, the heading (28 to
+   36px) and one line. 40px padding (28px on a phone). The challan check is live: a solid
+   border, "Now live", and two buttons ("Check challans", "Try UP14X8704"). Insurance is coming
+   soon (`.upcoming`): a dashed border and a "Soon" badge after the kicker.
 6. **Footer:** the brand, the tagline and the demo note.
 
 ### Page heading (results, compare, shortlist)
@@ -205,6 +208,16 @@ thin lines between) and "Features" (grey pills with a green tick). A value that 
 
 A table inside a rounded box, with a fixed layout: the labels take 150px and the cars share the
 rest. Each car's picture and name head its column.
+
+### Challan page
+
+The page heading ("Traffic challans"), then the number box: a white pill like the chat's text
+box, with a black "Check" button inside. Under it, an error line in red (only when the API
+refused the number) and the demo note. After a check: a white box saying whose challans they
+are (a licence number only by its last 4 characters) and the count with the amount still to
+pay, in italic serif. Then one white card per challan, newest first: the offence (18px, bold),
+the date and place, the challan number; on the right the fine (22px, 800) and a status pill.
+On a phone the fine and the pill go under the text.
 
 ### Empty page
 
@@ -247,7 +260,7 @@ then "Not now" (white) and "I agree" (black).
 Line icons in a 24 x 24 box: stroke 1.8, round ends, the text colour, no fill (a saved heart is
 filled). They are in `ICONS` in `app.js`; `icon("heart")` draws one, and `data-icon="heart"` adds
 one to an element in `index.html`. 18px by default, 15px next to small text, 32px in the
-"coming soon" cards.
+service cards on home.
 
 ## Motion
 
@@ -292,11 +305,11 @@ Don't:
 - Add strong colours to a part: the colour comes from the car pictures and the hero light.
 - Use heavy shadows, thick borders or square corners.
 
-## Adding a page or a service (such as the challan check)
+## Adding a page or a service (such as insurance)
 
 1. Add the page's name to `Page` in `agent/screen.py` and to `PAGES` in `app.js`.
 2. In `index.html`, turn its "Soon" line in the header into a link:
-   `<button data-action="page" data-page="challan">`.
+   `<button data-action="page" data-page="challans">`, as the challan check did.
 3. Build it from the parts above: a page heading, white boxes with 28px corners, chips. It sits
    in the middle column by itself.
 4. Add its chips in `suggestions()` in `app.js`.

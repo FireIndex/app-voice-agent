@@ -10,6 +10,7 @@ file, and `main.py` turns them into web endpoints. Deployed to Google Cloud Run 
 | `compare_listings` | `compare_listings.py` | `GET /compare?listing_ids=777&listing_ids=561` |
 | `check_feature` | `check_feature.py` | `GET /listings/777/features?feature_names=Sun Roof` |
 | `request_visit` | `request_visit.py` | `POST /visits` with `{"session_id", "listing_id", "visit_date"}` |
+| `check_challans` | `check_challans.py` | `POST /challans` with `{"number": "UP14X8704"}` |
 
 `update_ui` runs inside the agent. The API also serves the
 web app (`web/`) at http://127.0.0.1:8000.
@@ -51,3 +52,10 @@ web app (`web/`) at http://127.0.0.1:8000.
   same session, listing and date always get the same `request_id` (`already_saved` is true the
   second time), so a retry never saves twice (core check 9). An unknown listing is a 404, a
   date in the past a 422.
+- `check_challans` (the challan check, demo data in `data/challans.sql`): the challans for one
+  number, newest first, with `pending_rupees`, the fines still to pay. The number may be a
+  vehicle, driving licence or challan number: all three are searched, and `matched_by` says
+  which one fitted. It is cleaned first ("up 14 x-8704" is UP14X8704); with fewer than 4
+  letters and digits left it is a 422. It is POST, so the number never appears in an address
+  or the access log, and it is never saved. The challans carry no licence number. Try it:
+  `uv run python -m api.check_challans "up 14 x 8704"`.

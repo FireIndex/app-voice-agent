@@ -3,8 +3,8 @@
 The browser app (Levels 4-5): plain HTML, CSS and JavaScript, no framework and no Node.js. The API
 serves it at http://127.0.0.1:8000.
 
-- `index.html`: the demo banner (on every page), the header (Home, Cars, Compare, the
-  challan check and insurance marked "coming soon", the shortlist button with the saved cars' pictures,
+- `index.html`: the demo banner (on every page), the header (Home, Cars, Compare, Challan
+  check, insurance marked "coming soon", the shortlist button with the saved cars' pictures,
   FR-12, and "Talk"), the footer, the floating chat and the consent note.
 - `app.js`: draws the pages (home, results, listing, compare, shortlist), sends each typed
   message to the agent, and runs voice.
@@ -56,13 +56,17 @@ http://192.168.2.129:5500/web/).
 
 - **Home:** a full-width hero ("Talk to the assistant", example requests, three drawn cars),
   the numbers and the carmakers in our data, browse by body type, how a chat goes, the luxury
-  shelf, and the challan check and insurance (coming soon). The body type tiles and "See all" search the API
-  directly, in all four cities, without the agent; the counts and the luxury cars come from
-  the API when the page first opens.
+  shelf, and the services: the challan check (live) and insurance (coming soon). The body
+  type tiles and "See all" search the API directly, in all four cities, without the agent;
+  the counts and the luxury cars come from the API when the page first opens.
 - **Results:** the search's limits as chips, a sort menu (price low to high or high to low, km
   driven, make year), up to 24 numbered cards (#1 is "pehli wali") and page buttons.
 - **Listing:** the car's key facts, specifications, features and the shortlist button.
 - **Compare** and **Shortlist:** as the agent or the user filled them.
+- **Challan check:** a box for a vehicle, licence or challan number. The page asks the API
+  itself (`POST /challans`, no LLM), like a manual sort; the agent's `check_challans` opens the
+  same page. Then the count, what is left to pay, and one card per challan with a Pending or
+  Paid pill. A licence number shows only by its last 4 characters. Demo data.
 - **The chat:** floats on the right and folds into an "Ask Kaunsi Gaadi" button. It starts
   folded, so the home page runs edge to edge; "Talk", a chip or the button opens it. Chips
   over the text box suggest what to say on each page; a click sends them like typed words.
@@ -109,6 +113,9 @@ button ends the voice chat.
   (`get_screen`), so results from typed chat count. Each change its tools make comes at once
   (`show_screen`), before the reply is spoken (FR-12). Each click, sort or page change goes to
   the agent (`set_screen`), so after a sort by km "pehli wali" is the first card on screen.
+- **Tested 13 Dec** with the real agent: after a sort by km, "pehli wali kitne km" was listing
+  24, a visit saved a row with the room name as its session, and the demo story ran by voice
+  (results in `docs/STATUS.md`). Known: with voice on, the greeting shows twice.
 - `livekit-client` 2.26.3 comes from jsDelivr with an `integrity` hash, so a changed file does
   not run. A new version needs a new hash. The fonts (Inter, Plus Jakarta Sans, Instrument
   Serif, Noto Sans Devanagari) come from Google Fonts.

@@ -21,7 +21,8 @@ uv run python data/load_raw.py       # Step 1: CSV -> raw_listings (unchanged, ~
 uv run python data/build_tables.py   # Step 2: raw_listings -> variants + listings (~8 s)
 ```
 
-The challan check (coming soon) has its own demo table, which the two steps never touch:
+The challan check has its own demo table, which the two steps never touch. Running it again
+resets the table to its demo rows:
 
 ```bash
 docker exec -i carfinder-db psql -U carfinder -d carfinder < data/challans.sql
@@ -39,7 +40,7 @@ the name lists the API accepts: `feature_names.txt` (165), `carmaker_names.txt` 
 | `variants` | 4,548 | One row per variant: specs, the five feature lists and `all_features` |
 | `listings` | 37,624 | One row per car for sale. `listing_id` is the raw row number |
 | `visit_requests` | grows | Demo visit requests saved by `request_visit`. A rebuild keeps them |
-| `challans` | 2 | Demo challans for the challan check: bike UP14X8704, found by its number, licence number or application number |
+| `challans` | 2 | Demo challans for the challan check: bike UP14X8704, found by its vehicle, licence or challan number |
 
 Every column is explained in [schema.sql](schema.sql) and [challans.sql](challans.sql).
 

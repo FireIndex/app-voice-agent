@@ -293,3 +293,48 @@ def test_request_visit_bad_requests():
     assert visit(details | {"listing_id": 99999999}).status_code == 404
     assert visit(details | {"visit_date": "2020-01-01"}).status_code == 422  # in the past
     assert visit(details | {"visit_date": "Saturday"}).status_code == 422  # not an exact date
+
+
+# ---------- check_challans (demo rows from data/challans.sql) ----------
+
+
+def challans(number: str) -> dict:
+    response = client.post("/challans", json={"number": number})
+    assert response.status_code == 200, response.json()
+    return response.json()
+
+
+def test_challans_by_vehicle_licence_or_challan_number():
+    by_vehicle = challans("UP14X8704")
+    assert (by_vehicle["matched_by"], by_vehicle["found"]) == ("vehicle number", 2)
+    assert by_vehicle["pending_rupees"] == 1000  # the helmet challan; the other one is paid
+    # Newest first
+    assert [c["challan_number"] for c in by_vehicle["challans"]] == [
+        "UP1400000000002",
+        "UP1400000000001",
+    ]
+    assert challans("UP1420190000001")["matched_by"] == "licence number"
+    by_challan = challans("UP1400000000001")
+    assert (by_challan["matched_by"], by_challan["found"]) == ("challan number", 1)
+
+
+def test_challans_clean_the_number():
+    # Spaces, dashes and small letters, as people type and as speech-to-text writes them
+    result = challans("up 14 x-8704")
+    assert (result["number"], result["found"]) == ("UP14X8704", 2)
+
+
+def test_challans_never_carry_the_licence_number():
+    for challan in challans("UP1420190000001")["challans"]:
+        assert "licence_number" not in challan
+
+
+def test_challans_none_found():
+    result = challans("DL01AB0000")
+    assert (result["found"], result["matched_by"], result["pending_rupees"]) == (0, None, 0)
+    assert "Demo data" in result["note"]
+
+
+def test_challans_bad_numbers_are_errors():
+    for number in ["", "UP", "यूपी"]:  # Hindi letters are not cleaned into English ones
+        assert client.post("/challans", json={"number": number}).status_code == 422

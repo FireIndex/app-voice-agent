@@ -84,3 +84,4 @@ then by voice. Tool calls, numbers and listing IDs are checked exactly against t
 
 | Date | Typed (of 10) | Voice (of 10) | Failed checks and notes |
 | --- | --- | --- | --- |
+| 13 Dec 2026 | not run | 4 run: 2, 6 and 8 pass; 1 passes steps 1-7 | Web app, real agent, a fake mic playing recorded and made-up lines. Check 1, step 8: "हाँ" was heard as "Ah", so the agent asked again and saved nothing. Check 8 saved request 62 for listing 24, with the room name as the session. |

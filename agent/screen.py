@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from api.search_listings import PAGE_SIZE, SearchFilters
 
 # The pages of the web app (FR-13). "home" is the start page.
-Page = Literal["home", "results", "listing", "compare", "shortlist"]
+Page = Literal["home", "results", "listing", "compare", "shortlist", "challans"]
 # The orders of search_listings, in words for the LLM
 SORT_WORDS = {
     "price": "price, cheapest first",
@@ -44,6 +44,7 @@ class Screen(BaseModel):
     compare: list[int] = []  # the listing IDs on the compare page
     shortlist: list[int] = []
     history: list[Page] = []  # the pages seen before, newest last, for go_back
+    challan_check: str | None = None  # the number on the challans page, such as UP14X8704
 
 
 def describe_search(screen: Screen) -> str:
@@ -70,6 +71,7 @@ def describe_screen(screen: Screen) -> str:
         f"- Open listing: {screen.open_listing or 'none'}\n"
         f"- Compare: {', '.join(map(str, screen.compare)) or 'none'}\n"
         f"- Shortlist: {', '.join(map(str, screen.shortlist)) or 'none'}\n"
+        f"- Challans shown for: {screen.challan_check or 'none'}\n"
         f"- Back goes to: {screen.history[-1] if screen.history else 'none'}"
     )
 
@@ -84,8 +86,8 @@ def go_to(screen: Screen, page: Page) -> None:
 def apply_change(screen: Screen, change: dict) -> Screen:
     """Returns the screen after one change, such as {"action": "open_listing", "listing_ids": [777]}.
 
-    Changes come from the tools: show_results (search_listings), compare (compare_listings) and
-    the UiAction list (update_ui).
+    Changes come from the tools: show_results (search_listings), compare (compare_listings),
+    show_challans (check_challans) and the UiAction list (update_ui).
     """
     action = change["action"]
     ids = change.get("listing_ids", [])
@@ -98,6 +100,9 @@ def apply_change(screen: Screen, change: dict) -> Screen:
     elif action == "compare":
         new.compare = ids
         go_to(new, "compare")
+    elif action == "show_challans":
+        new.challan_check = change["number"]
+        go_to(new, "challans")
     elif action == "open_listing":
         new.open_listing = ids[0]
         go_to(new, "listing")

@@ -3,8 +3,9 @@
 - **Week 1 (Level 1):** `chat.py`, a text chatbot in the terminal on OpenAI gpt-6-luna: a system
   prompt plus chat history. Run it with `uv run python -m agent.chat`.
 - **Weeks 2-3 (Levels 3-4):** the LangGraph agent that calls the tools.
-  - `tools.py`: the six tools (`search_listings`, `get_listing`, `compare_listings`,
-    `check_feature` and, in Level 4, `update_ui` and `request_visit`). All but `update_ui` call
+  - `tools.py`: the seven tools (`search_listings`, `get_listing`, `compare_listings`,
+    `check_feature`, in Level 4 `update_ui` and `request_visit`, and `check_challans` for the
+    challan check, which shows its challans on the challans page). All but `update_ui` call
     our API over HTTP (`API_URL` in `.env`). `request_visit` takes the session ID from the
     graph's config, never from the LLM. Their schemas come from the API's own types (`SearchFilters`,
     `FeatureName`), so the LLM and the API agree: a new search limit, such as `features`,
@@ -13,7 +14,10 @@
     if it asks for tool calls, `tools` runs them and the LLM reads the results, until it replies.
     The system prompt holds the rules from the plan (never loosen a limit, "not in our data",
     no price or condition judgment, no loans, no ID details, read back a visit before saving it)
-    and today's date, so "Saturday ko" becomes an exact date.
+    and today's date, so "Saturday ko" becomes an exact date. Its challan rules: one vehicle,
+    licence or challan number per check, never ask for the licence number, say a licence number
+    only by its last 4 characters, and no paying or contesting (the official e-challan website
+    does that).
   - `screen.py` (Level 4): what the browser shows (`Screen`: the page, from "home" on; the
     search behind the results, with its limits, `sort_by` and `page_number`; how many it found;
     the results in on-screen order; the open listing, compare, shortlist, and the pages seen
@@ -40,7 +44,9 @@
   - `speech.py`: Deepgram speech-to-text (Nova-3, "multi", `KEY_TERMS`) and the voices, with
     the settings our tests picked: Gemini TTS, and Speechify as the backup. `TTS_PROVIDERS` in
     `.env` sets the order, and LiveKit's `FallbackAdapter` lets the next voice speak when one
-    fails. Gemini needs API version `v1beta`, which `make_gemini` sets.
+    fails. Gemini needs API version `v1beta`, which `make_gemini` sets. Gemini's TTS does not
+    stream, so LiveKit asks it once per sentence, and our tier allows 100 requests a day (about
+    5 demo chats); after that the backup speaks.
   - `voice.py`: the LiveKit session. Silero VAD (on this computer) hears when you speak. After
     `min_delay` seconds of silence your turn ends, and your voice stops the agent's speech.
     `CarAgent.llm_node` runs our graph for each turn and passes on only the LLM's words, as they

@@ -925,25 +925,30 @@ h2 em {
   box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
 }
 
-/* The next services (challan check, insurance), coming soon: two cards side by side */
-.soon-grid {
+/* The services besides car search (challan check, insurance): two cards side by side.
+   A dashed card (.upcoming) is coming soon. Not ".soon": that is the badge's class. */
+.service-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
 }
 
-.soon-card {
+.service-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 28px;
   padding: 40px;
-  border: 1px dashed #d6d7de;
+  border: 1px solid var(--line);
   border-radius: 32px;
   background: linear-gradient(120deg, #fff, #f6f3ff);
 }
 
-.soon-icon {
+.service-card.upcoming {
+  border: 1px dashed #d6d7de;
+}
+
+.service-icon {
   display: grid;
   flex: none;
   place-items: center;
@@ -954,12 +959,12 @@ h2 em {
   color: var(--accent);
 }
 
-.soon-icon .icon svg {
+.service-icon .icon svg {
   width: 32px;
   height: 32px;
 }
 
-.soon-card h2 {
+.service-card h2 {
   font-size: clamp(28px, 2.6vw, 36px);
 }
 
@@ -1542,6 +1547,135 @@ h2 em {
   font-size: 14px;
 }
 
+/* ---------- The challan check ---------- */
+
+/* The number box: a pill like the chat's text box, with the button inside */
+.challan-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 6px 6px 22px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.challan-form:focus-within {
+  border-color: #c7c9f9;
+  box-shadow: 0 0 0 4px rgb(91 92 246 / 12%);
+}
+
+.challan-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: 16px; /* 16px or more, so a phone does not zoom in on it */
+  font-weight: 500;
+}
+
+.challan-form input::placeholder {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.form-error {
+  margin: 8px 22px 0;
+  color: var(--red);
+  font-size: 14px;
+}
+
+.form-error:empty {
+  display: none;
+}
+
+.challan-summary h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.challan-summary .eyebrow {
+  margin-bottom: 4px;
+}
+
+.challan-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* One challan: what and where on the left, the fine and its status on the right */
+.challan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: #fff;
+}
+
+.challan h3 {
+  margin-bottom: 6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.challan-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.challan-meta .icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.challan-fine {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.challan-fine strong {
+  font: 800 22px var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Soft red: still to pay. Soft green: paid. */
+.status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status.pending {
+  background: #fdecec;
+  color: #c62d32;
+}
+
+.status.paid {
+  background: #e6f6ec;
+  color: #1d7a45;
+}
+
 /* ---------- The assistant: a floating chat ---------- */
 
 .assistant-pill {
@@ -1949,12 +2083,22 @@ h2 em {
     padding: 64px 0;
   }
 
-  .soon-grid {
+  .service-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .soon-card {
+  .service-card {
     padding: 28px;
+  }
+
+  .challan {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .challan-fine {
+    flex-direction: row;
+    align-items: center;
   }
 
   .facts {

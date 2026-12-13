@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from api.check_challans import ChallanQuery, ChallanResult, check_challans
 from api.check_feature import check_feature
 from api.compare_listings import Comparison, compare_listings
 from api.get_listing import ListingDetail, get_listing
@@ -27,12 +28,18 @@ app = FastAPI(
 # The web app may also be opened from another local server, such as VS Code Live Server
 # (port 5500), or from a phone on the same Wi-Fi, by this computer's home network address
 # (192.168..., 10... or 172.16-31...). Let such a page read the data, from any port.
+# POST with JSON too: the challan page sends its number that way (POST /challans).
 # The same rule is in agent/server.py. Week 6 hosting sets the real address.
 LOCAL_PAGES = (
     r"http://(127\.0\.0\.1|localhost"
     r"|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):\d+"
 )
-app.add_middleware(CORSMiddleware, allow_origin_regex=LOCAL_PAGES, allow_methods=["GET"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=LOCAL_PAGES,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 @app.get("/listings")
@@ -78,6 +85,16 @@ def visits(request: VisitRequest) -> SavedVisit:
     except LookupError as error:  # no such listing
         raise HTTPException(status_code=404, detail=str(error))
     except ValueError as error:  # a date in the past
+        raise HTTPException(status_code=422, detail=str(error))
+
+
+# POST, not GET: a number in the address would be written in the server's access log
+@app.post("/challans")
+def challans(query: ChallanQuery) -> ChallanResult:
+    """check_challans: the challans for one vehicle, licence or challan number (demo data)."""
+    try:
+        return check_challans(query)
+    except ValueError as error:  # too short to be a number
         raise HTTPException(status_code=422, detail=str(error))
 
 

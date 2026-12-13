@@ -1,4 +1,5 @@
 """Levels 3-4: the agent's tools. Most of them call our API (api/main.py) over HTTP.
+check_challans is the first tool of the challan check, the second service of the app.
 
 The LLM sees each tool's name, docstring and argument schema, and decides when to call it.
 An error from the API (for example 422: a wrong limit) goes back to the LLM as the tool
@@ -104,9 +105,10 @@ def update_ui(
     page: Page | None = None,
 ) -> str:
     """Change the screen: open one listing's page, add listings to the shortlist or remove
-    them, go to a page (home, results, listing, compare or shortlist), or go back to the page
-    before.
-    Search results and the compare page appear by themselves, so they need no update_ui.
+    them, go to a page (home, results, listing, compare, shortlist or challans), or go back to
+    the page before.
+    Search results, the compare page and challans appear by themselves, so they need no
+    update_ui.
     Returns "OK" or an error."""
     ids = listing_ids or []
     if action == "open_listing" and len(ids) != 1:
@@ -138,4 +140,24 @@ def request_visit(listing_id: int, visit_date: date, config: RunnableConfig) -> 
     return result_text(http.post("/visits", json=details))
 
 
-TOOLS = [search_listings, get_listing, compare_listings, check_feature, update_ui, request_visit]
+@tool
+def check_challans(number: str, config: RunnableConfig) -> str:
+    """Traffic challans (demo data) for one number: a vehicle number, a driving licence number
+    or a challan number. Send it in capital English letters and digits, for example UP14X8704.
+    Returns which kind of number it was, the challans (newest first) and the fines still to
+    pay. The challans appear on the screen by themselves."""
+    response = http.post("/challans", json={"number": number})  # POST: no number in any log
+    if response.status_code == 200:
+        send_to_screen(config, {"action": "show_challans", "number": response.json()["number"]})
+    return result_text(response)
+
+
+TOOLS = [
+    search_listings,
+    get_listing,
+    compare_listings,
+    check_feature,
+    update_ui,
+    request_visit,
+    check_challans,
+]

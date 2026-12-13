@@ -14,13 +14,15 @@ request). The 17-turn test chat in the web app passed (12 Dec). The Level 4 answ
 broke on purpose", the user's own. Level 5 (voice): the user agreed to the 6-step plan on
 12 Dec (below, "Next: Claude"). Steps 1-5 are built and committed (12 Dec): `agent/voice.py`
 runs our graph in LiveKit (console tests by the user passed), the web app talks ("Talk", the
-consent note) and the screen goes both ways over LiveKit RPC (checked with a fake agent). Next:
-the user's voice test in the web app, then step 6 and the user's `min_delay` change. Also on
+consent note) and the screen goes both ways over LiveKit RPC (checked with a fake agent). Also on
 12-13 Dec, at the user's request, the web app got a new look (a header, a full-width home page,
 a floating chat, drawn car pictures), 24 cars a page and a sort over every match (committed as
-af6b3b6). On 13 Dec the challan check got its demo table (`data/challans.sql`) and the web app
-shows insurance as "coming soon" too (below, not committed). The voice test in the web app waits
-for the user's yes (cost) and the TTS order (below, "Next: the user").
+af6b3b6). On 13 Dec the challan check went live (the user asked): a demo table, `POST
+/challans`, the agent's `check_challans` tool and a challans page; insurance shows as "coming
+soon" (below). Also on 13 Dec (the user said yes), steps 4-6 by voice in the web app, with the
+real agent and a fake mic: core check 2 and a visit row with the room name passed, and the demo
+story passed steps 1-7 (step 8's "हाँ" was misheard, so the agent asked again). Next: the
+user's own voice test, and the user's `min_delay` change.
 
 ## Done
 
@@ -359,33 +361,97 @@ for the user's yes (cost) and the TTS order (below, "Next: the user").
   which `cpython-3.12-windows-x86_64-none` links to). But the Wi-Fi "IRONMAN 2" is marked
   Public and so is that rule, so on any public Wi-Fi these servers are open too. Better: mark the
   home Wi-Fi Private and allow Python on Private only (the user decides).
-- Found 13 Dec: the user's `.env` has `TTS_PROVIDERS=speechify`, not `gemini,speechify` as
-  decided on 12 Dec, so the voice agent would speak with Speechify alone, with no backup.
+- Found 13 Dec: the user's `.env` had `TTS_PROVIDERS=speechify`, not `gemini,speechify` as
+  decided on 12 Dec. The user chose Gemini first again, and `.env` now says `gemini,speechify`.
 - Expected voice answers (13 Dec, from the API): the demo search sorted by km gives 24 (35,000
   km), 777, 561, 848, 828. "Saturday" said on Sunday 13 Dec is Saturday 19 December 2026. The
   newest visit row was request 55.
-- Challan check, first step (13 Dec, the user asked): table `challans` in `data/challans.sql`
-  (not in `schema.sql`, so a listings rebuild never touches it; safe to run again). One row per
-  challan, with the vehicle number, the licence number and the licence's application number, so
-  a lookup can use any of them. Demo rows: bike UP14X8704 with 2 challans (no helmet, ₹1,000,
-  pending; over speeding, ₹2,000, paid); the licence, application and challan numbers are made
-  up. Checked: each of the three numbers finds both rows; a second run adds none. Run step in
-  `data/README.md`.
+- Challan check, the table (13 Dec, the user asked): `challans` in `data/challans.sql` (not in
+  `schema.sql`, so a listings rebuild never touches it; running it again resets the demo rows).
+  One row per challan, with the vehicle, licence and challan number, so a lookup can use any of
+  them. The user first had an application number; it meant the challan number, so it was
+  removed. Demo rows: bike UP14X8704 with 2 challans (no helmet, ₹1,000, pending, challan
+  UP1400000000001; over speeding, ₹2,000, paid, UP1400000000002); licence UP1420190000001. The
+  licence and challan numbers are made up. Run step in `data/README.md`.
+- Challan check, built (13 Dec, the user asked to complete it):
+  - API: `api/check_challans.py` and `POST /challans` (`{"number": ...}`). One number, cleaned
+    ("up 14 x-8704" is UP14X8704), searched in all three columns; `matched_by` says which one
+    fitted. Newest first, with `pending_rupees`. POST, so the number is in no address or access
+    log; never saved; the challans carry no licence number. CORS now allows POST with JSON.
+  - Agent: the `check_challans` tool shows the challans by itself (`show_challans`: the
+    "challans" page, `challan_check` in `Screen`, "Challans shown for" in the screen note). The
+    prompt's challan rules: one number per check; ask for the vehicle or challan number, never
+    the licence number (but use it if given); numbers said in Hindi go in English letters
+    ("यूपी 14 एक्स 8704" is UP14X8704); say the number checked, the count, what is left to pay
+    and each pending challan; a licence number only by its last 4 characters; no paying or
+    contesting (the official e-challan website does that). The ID-details rule has this one
+    exception. "challan" and "licence" are Deepgram key terms.
+  - Web: "Challan check" is a header link; the challans page has a number box that asks the API
+    itself (no LLM), then the count with what is left to pay and a card per challan (Pending or
+    Paid pill); a licence number shows only as "ending 0001". Home: the challan card is live
+    ("Check challans", "Try UP14X8704"), insurance stays dashed (`.service-card.upcoming`; the
+    old `.soon` name took the badge's colour and font). The footer says the challans are made
+    up. `web/DESIGN.md` has the challan page.
+  - Checks: 5 API checks and 1 screen check, 53 in all, pass. In Chrome (a test API on port
+    8010, the page's requests sent to it; nothing paid) at 1440 and 390 px: the vehicle number
+    shows 2 challans and ₹1,000 to pay, the licence number "ending 0001", DL01AB0000 "No
+    challans found", "UP" the API's reason in red; no other browser errors. Typed with the real
+    agent (gpt-6-luna, 5 turns, about 8 calls): "UP14X8704 ke challan batao" called
+    `check_challans` and named the helmet challan and ₹1,000; "Mera challan check karo" asked
+    for the vehicle or challan number; the licence number came back as "आख़िरी 4 अंक 0001";
+    "यूपी 14 एक्स 8704" became UP14X8704; "Challan kaise bharun?" pointed to the official
+    website. Turns took 2.0-9.1 s.
+  - Plan doc: the challan rules are in the safety rules.
 - Insurance "coming soon" (13 Dec, the user asked): a grey "Insurance: Soon" in the header, and
-  on home two dashed cards side by side (challan check, insurance; stacked on a phone), with a
-  new `shield` icon. `web/DESIGN.md` and `web/README.md` updated. Checked in Chrome at 1440,
+  on home a dashed card next to the challan card (stacked on a phone), with a new `shield`
+  icon. `web/DESIGN.md` and `web/README.md` updated. Checked in Chrome at 1440,
   1024 and 390 px: the header fits in one row at 1024, the phone menu scrolls to "Insurance", no
   browser errors.
+- Voice tests in the web app (13 Dec, the user said yes; Level 5 steps 4-6). Automated: Chrome
+  (Playwright) with a fake mic that plays one line at a time into the LiveKit room, and the
+  user's running `agent.voice dev`. The lines: the user's recorded clips 03 and 05, and the rest
+  made with Speechify (2 with Gemini). The agent spoke with Speechify: that worker started with
+  `TTS_PROVIDERS=speechify`, and Gemini's daily quota was used up anyway (below). The script is
+  a throwaway, not in the repo. About 9 minutes of voice and 21 LLM calls in all, under $0.15.
+  - Run A (session `bee64f06-...`), core checks 2 and 8: the search showed 777, 561, 24, 848,
+    828; a sort by km by hand; "पहली वाली कितने kilometer चली है?" gave listing 24, 35,000 km;
+    "पहली वाली Saturday को देखने जाना है" read back 24, New Delhi, Saturday 19 December and asked;
+    "Ha." saved request 62. The row: listing 24, New Delhi, 2026-12-19, and `session_id` is the
+    page's `SESSION_ID`, the room name. Both pass.
+  - Run B (session `c26b12c9-...`), the demo story: steps 1-7 did what the story says (777, 2014,
+    1 owner; "Compare the first two." opened compare 777 and 561 and was answered in English;
+    "pehli wali" on the compare page shortlisted 777; no data on accidents or price, get an
+    inspection; read back 777, New Delhi, Saturday 19 December and asked). Step 8: Deepgram
+    heard the same "हाँ" clip as "Ah,", so the agent asked again and saved nothing. Safe, but
+    the story did not end with a saved request. Then the challan check: "UP 14 X 8704 के challan
+    बताओ" was heard as "अब चौदह गुना आठ हज़ार सात सौ चार के challenge बताओ"; the agent made it
+    14X8704, called `check_challans`, opened the challans page and said no challan was found,
+    naming the number it checked.
+  - Time from the end of the line to the agent's voice: 3.6-7.3 s, median about 4.8 s.
+  - Found: (1) The user's recorded clip01 was heard as "Delhi Major Lakh तक ... हज़ार
+    kilometer" (no "चार", no "सत्तर"), so the agent asked "₹4 लाख, 1,000 km से कम?" before
+    searching (right not to guess). Through WebRTC the same clip came out worse than in
+    `check_stt_stream`. (2) Turns were still cut at short pauses (steps 3, 6 and 7 came in 2-3
+    pieces); the answers were right, as our rule joins them. (3) With voice on, the chat shows
+    the greeting twice: the page's own and the spoken one. (4) Gemini TTS allows 100 requests a
+    day (Tier 1, per model; 429 `RESOURCE_EXHAUSTED`, reset at midnight Pacific, about 13:30
+    in India). LiveKit sends one request per sentence (the plugin does not stream), so that is
+    about 100 spoken sentences, or about 5 demo chats, a day.
+  - Core checks results log and the plan's FR status updated.
 
 ## Next: the user
 
 - [ ] On the phone: open http://192.168.2.129:8000 (the servers already run with
   `--host 0.0.0.0`, and the firewall allows them). Typing works there; voice needs https.
 - [ ] Decide: mark the home Wi-Fi Private and allow Python on Private networks only.
-- [ ] Decide the TTS order for the voice tests (`TTS_PROVIDERS` in `.env`: now `speechify`), and
-  say yes to the cost: run A (core check 2 by voice after a manual sort by km, then a visit,
-  about 4 min, about $0.06) and run B (the 8-step demo story, about 6 min, about $0.12).
+- [x] Decide the TTS order and say yes to the voice tests (13 Dec): Gemini first, Speechify the
+  backup; runs A and B are done (above, "Voice tests in the web app").
+- [ ] Restart `agent.voice dev` (Ctrl+C, then run it again): the one running since 09:38 read
+  `TTS_PROVIDERS=speechify`, so it speaks with Speechify alone. Claude could not stop it (it is
+  yours). Gemini's quota for today is used up until about 13:30; until then the backup speaks.
 - [x] Restart the API and `agent.server` with the new code (13 Dec, 08:25).
+- [x] Restart the API, `agent.server` and `agent.voice dev` with the challan code (13 Dec,
+  09:38). The user tested the challan check.
 - [ ] Look at the new web app and say what to change.
 - [ ] Is UP14X8704 a real number plate? If it is someone's (yours too), change it to a made-up
   one before the demo goes public: the table gives it made-up challans.
@@ -418,17 +484,18 @@ for the user's yes (cost) and the TTS order (below, "Next: the user").
   tab clicks checked. The plan's `update_ui` row lists "go back".
 - [x] Restart `agent.server` (port 8001), so it runs the go-back fixes (12 Dec).
 - [ ] Level 4: break one thing on purpose, fix it without AI, and write it in `LEARNING.md`.
-- [ ] Speechify: the key hit its monthly spend cap (402). Raise the cap in Speechify's dashboard,
-  or keep Gemini until it resets on 1 Jan (then Gemini's price doubles too).
+- [x] Speechify: the key hit its monthly spend cap (402) on 12 Dec. It works again: it spoke
+  every reply in the 13 Dec voice tests.
 - [ ] Listen to `evals/tts_samples/fallback_gemini.wav` (Gemini through LiveKit's plugin).
-- [ ] Level 5, step 1: with the API running, `uv run python -m agent.voice console`, and say
-  demo steps 2 and 3. Paid: Deepgram, gpt-6-luna, and Speechify credits or Gemini (Google AI
-  credits). The terminal logs your words, the screen changes and the reply.
+- [x] Level 5, step 1: `uv run python -m agent.voice console` (voice tests 2-4, 12 Dec).
 - [ ] Level 5 (without AI): tune `min_delay` in `agent/voice.py`, and write it in `LEARNING.md`.
-- [ ] Voice in the web app: restart `agent.server` (port 8001, for `/voice-token`), run
-  `uv run python -m agent.voice dev`, open http://127.0.0.1:8000, click "Talk". Paid like the
-  console test. Try: the demo search (cards appear), a sort by km by hand, "pehli wali kitne km
-  chali?" (24), and a visit.
+- [ ] Your own voice test in the web app (the 13 Dec runs used recorded and made-up voices):
+  with `agent.voice dev` running, open http://127.0.0.1:8000, click "Talk", and say the demo
+  story to the end ("Haan" saves) and "UP 14 X 8704 ke challan batao". Paid: Deepgram,
+  gpt-6-luna and the voice.
+- [ ] Decide (Claude's proposals): (1) the greeting shows twice when voice starts: drop the
+  page's greeting then? (2) A vehicle number heard without a 2-letter state code ("14X8704"):
+  read it back and ask before checking? (3) Gemini's 100 sentences a day (Open decisions).
 
 ## Next: Claude
 
@@ -446,10 +513,12 @@ for the user's yes (cost) and the TTS order (below, "Next: the user").
     tunes `min_delay` (their Level 5 change). Each LLM call takes about 1.9 s and a tool turn
     needs two, so 1.5 s to the first audio is out of reach with this model.
   - [x] 4. Browser: consent note, "Talk" button, token endpoint, words in the chat (above).
-    [ ] The user's voice test in the web app with the real agent.
-  - [x] 5. Screen over RPC both ways (above). [ ] By voice: core check 2, and a visit row
-    with the room name (the page's `SESSION_ID`).
-  - [ ] 6. The whole demo story by voice; update the READMEs, this file and the plan's FR status.
+    [x] The voice test in the web app with the real agent (13 Dec, automated).
+  - [x] 5. Screen over RPC both ways (above). [x] By voice: core check 2, and a visit row
+    with the room name (13 Dec, run A).
+  - [x] 6. The whole demo story by voice (13 Dec, run B: steps 1-7 pass, step 8's "हाँ" was
+    misheard); the READMEs, this file, the core checks log and the plan's FR status updated.
+  - [x] The challan check by voice (13 Dec): the tool ran, but the number was misheard (above).
 - [ ] The agent imports `api/` types, so its machine also needs `DATABASE_URL` set (or move the
   types). Matters when the agent is hosted (week 6).
 
@@ -457,10 +526,11 @@ for the user's yes (cost) and the TTS order (below, "Next: the user").
 
 - By week 6: hosting the web app and API. The plan says Google Cloud Run, which needs a Google
   Cloud account with billing. A VPS is the other option.
-- Challan check by voice (the user's later feature): the menu and home show it as "coming
-  soon", and the demo table exists (13 Dec). A vehicle number, a driving licence number and its
-  application number are personal data, and the plan's safety rules say never to ask for or
-  accept ID details, so its rules (what to accept, what to keep, what to say back) need a
-  decision before the agent or an API takes them. Where real challan data would come from is
-  open too.
+- Challan check: the rules (13 Dec) are Claude's proposal, made when the user asked to complete
+  it; they are in the plan's safety rules, and the user may change them. Still open: where real
+  challan data would come from, and the logs: the voice worker's terminal log prints the user's
+  words, so a spoken number too; week 5 tracing (Langfuse) must hide such numbers.
 - Insurance (shown as "coming soon" since 13 Dec): what it does is not decided.
+- Gemini TTS allows 100 requests a day on our tier, and LiveKit sends one per sentence: about 5
+  demo chats a day. Before the demo goes public (week 6): a higher Gemini tier, Speechify first
+  for visitors, or a daily session limit low enough (FR-23).

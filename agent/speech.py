@@ -22,6 +22,7 @@ KEY_TERMS = [
     "lakh", "hazaar", "km", "owner", "Maruti", "Hyundai", "Tata", "Alto 800", "Wagon R", "Swift",
     "Delhi", "Noida", "Gurugram", "Ghaziabad",
     "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+    "challan", "licence",
 ]  # fmt: skip
 
 

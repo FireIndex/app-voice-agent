@@ -29,6 +29,7 @@ let screen = {
   compare: [],
   shortlist: [],
   history: [],
+  challan_check: null, // the number on the challans page, such as UP14X8704
 };
 
 // A random ID such as 1b4e28ba-2fa1-41d2-883f-0016d3cca427. Browsers give crypto.randomUUID
@@ -393,18 +394,26 @@ async function homePage() {
     </section>
 
     <section class="section">
-      <div class="container soon-grid">
-        <div class="soon-card">
-          <span class="soon-icon">${icon("receipt")}</span>
+      <div class="container service-grid">
+        <div class="service-card">
+          <span class="service-icon">${icon("receipt")}</span>
           <div>
-            <p class="kicker">Coming next <span class="soon">Soon</span></p>
+            <p class="kicker">Now live</p>
             <h2>Challan check, <em>by voice</em></h2>
-            <p class="section-lead">Ask about traffic challans in the same chat. It is the next
-              service on this platform.</p>
+            <p class="section-lead">Say a vehicle, licence or challan number, and hear its
+              challans and what is left to pay. Demo data.</p>
+          </div>
+          <div class="actions">
+            <button class="button primary" data-action="page" data-page="challans">
+              Check challans ${icon("right")}
+            </button>
+            <button class="button" data-action="ask" data-text="UP14X8704 ke challan batao">
+              Try UP14X8704
+            </button>
           </div>
         </div>
-        <div class="soon-card">
-          <span class="soon-icon">${icon("shield")}</span>
+        <div class="service-card upcoming">
+          <span class="service-icon">${icon("shield")}</span>
           <div>
             <p class="kicker">Coming later <span class="soon">Soon</span></p>
             <h2>Car insurance, <em>by voice</em></h2>
@@ -598,6 +607,96 @@ async function savedPill() {
   return `<span class="saved-pictures">${pictures}</span>${icon("heart")} ${screen.shortlist.length}`;
 }
 
+// ---------- The challan check ----------
+
+const challanResults = {}; // number -> its reply from POST /challans. Demo data never changes.
+
+// The challans for one number. POST, so the number is never in an address or a server log.
+// Throws with the API's reason, such as "'UP' is not a vehicle, licence or challan number".
+async function getChallans(number) {
+  if (challanResults[number]) return challanResults[number];
+  const response = await fetch(`${API_URL}/challans`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ number }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    const reason = typeof data.detail === "string" ? data.detail : "Type a vehicle, licence or challan number.";
+    throw new Error(reason);
+  }
+  challanResults[data.number] = data; // under the cleaned number, as the screen keeps it
+  return data;
+}
+
+// "2026-10-18" -> "18 Oct 2026". "T00:00" reads it as a local date, so the day never shifts.
+function shortDate(isoDate) {
+  return new Date(`${isoDate}T00:00`).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function challanCard(challan) {
+  const status = challan.status === "pending" ? "Pending" : "Paid";
+  return `
+    <article class="challan">
+      <div>
+        <h3>${escape(challan.offence)}</h3>
+        <p class="challan-meta">${shortDate(challan.challan_date)} · ${icon("pin")} ${escape(challan.place)}</p>
+        <p class="challan-meta">Challan ${escape(challan.challan_number)}</p>
+      </div>
+      <div class="challan-fine">
+        <strong>${lakh(challan.fine_rupees)}</strong>
+        <span class="status ${challan.status}">${status}</span>
+      </div>
+    </article>`;
+}
+
+async function challansPage() {
+  const head = pageHead(`${icon("receipt")} Challan check · demo data`, "Traffic challans");
+  // The page's own lookup: the API answers, no LLM needed (like a sort by hand)
+  const form = `
+    <form id="challan-form" class="challan-form" autocomplete="off">
+      <input name="number" maxlength="40" required aria-label="Vehicle, licence or challan number"
+             placeholder="Vehicle, licence or challan no.">
+      <button class="button primary" type="submit">Check</button>
+    </form>
+    <p id="challan-error" class="form-error" role="alert"></p>
+    <p class="note">${icon("sparkle")} Demo data: the challans are made up. The number is never
+      saved. Real challans are checked and paid on the official e-challan website.</p>`;
+  if (!screen.challan_check) {
+    return head + form + emptyBox(
+      "Check a vehicle's challans",
+      "Type a vehicle, licence or challan number above, or ask the assistant.",
+      ["UP14X8704 ke challan batao"],
+    );
+  }
+
+  const result = await getChallans(screen.challan_check);
+  if (result.found === 0) {
+    return head + form + emptyBox(
+      "No challans found",
+      `Our demo data has no challan for ${escape(result.number)}. Check the number.`,
+      ["UP14X8704 ke challan batao"],
+    );
+  }
+  // A licence number is shown only by its last 4 characters, as the agent says it
+  const number = result.matched_by === "licence number"
+    ? `licence number ending ${escape(result.number.slice(-4))}`
+    : `${result.matched_by} ${escape(result.number)}`;
+  const count = result.found === 1 ? "1 challan" : `${result.found} challans`;
+  const toPay = result.pending_rupees ? `${lakh(result.pending_rupees)} to pay` : "nothing to pay";
+  return `
+    ${head}${form}
+    <section class="panel challan-summary">
+      <p class="eyebrow">For ${number}</p>
+      <h2>${count}, <em>${toPay}</em></h2>
+    </section>
+    <div class="challan-list">${result.challans.map(challanCard).join("")}</div>`;
+}
+
 // ---------- Drawing the screen ----------
 
 const PAGES = {
@@ -606,6 +705,7 @@ const PAGES = {
   listing: listingPage,
   compare: comparePage,
   shortlist: shortlistPage,
+  challans: challansPage,
 };
 let renderCount = 0;
 let shownPage = null; // the page on screen now, to scroll to the top when it changes
@@ -661,6 +761,10 @@ function suggestions() {
     return ["Kaunsi zyada nayi hai?", "Wapas jao"];
   }
   if (screen.page === "shortlist" && screen.shortlist.length) return ["Results dikhao", "Wapas jao"];
+  if (screen.page === "challans") {
+    if (!screen.challan_check) return ["UP14X8704 ke challan batao"];
+    return ["Kitna bharna baaki hai?", "Challan kaise bharun?", "Wapas jao"];
+  }
   return EXAMPLES;
 }
 
@@ -752,6 +856,21 @@ document.addEventListener("change", async (event) => {
     await searchAgain({ sort_by: event.target.value, page_number: 1 });
   } catch (error) {
     return showError(`Could not sort: ${error.message}. Is the API running?`);
+  }
+  render();
+  sendScreenToAgent();
+});
+
+// A challan check typed on the challans page. The agent sees it in its next screen note.
+document.addEventListener("submit", async (event) => {
+  if (event.target.id !== "challan-form") return;
+  event.preventDefault(); // stay on this page
+  try {
+    const result = await getChallans(event.target.elements.number.value);
+    screen.challan_check = result.number;
+  } catch (error) {
+    document.querySelector("#challan-error").textContent = error.message;
+    return;
   }
   render();
   sendScreenToAgent();
