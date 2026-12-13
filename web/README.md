@@ -115,7 +115,9 @@ button ends the voice chat.
   the agent (`set_screen`), so after a sort by km "pehli wali" is the first card on screen.
 - **Tested 13 Dec** with the real agent: after a sort by km, "pehli wali kitne km" was listing
   24, a visit saved a row with the room name as its session, and the demo story ran by voice
-  (results in `docs/STATUS.md`). Known: with voice on, the greeting shows twice.
+  (results in `docs/STATUS.md`).
+- **The greeting shows once:** the agent says the page's greeting out loud, so its spoken
+  words take the place of the page's own (`pageGreeting`), unless something came after it.
 - `livekit-client` 2.26.3 comes from jsDelivr with an `integrity` hash, so a changed file does
   not run. A new version needs a new hash. The fonts (Inter, Plus Jakarta Sans, Instrument
   Serif, Noto Sans Devanagari) come from Google Fonts.

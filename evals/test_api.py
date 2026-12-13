@@ -338,3 +338,11 @@ def test_challans_none_found():
 def test_challans_bad_numbers_are_errors():
     for number in ["", "UP", "यूपी"]:  # Hindi letters are not cleaned into English ones
         assert client.post("/challans", json={"number": number}).status_code == 422
+
+
+def test_challans_need_the_state_code():
+    # By voice "UP 14 X 8704" once came as 14X8704: the API must not answer "no challans"
+    response = client.post("/challans", json={"number": "14X8704"})
+    assert response.status_code == 422
+    assert "state code" in response.json()["detail"]
+    assert challans("22 BH 1234 AA")["found"] == 0  # a Bharat-series number is whole

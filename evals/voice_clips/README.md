@@ -74,8 +74,10 @@ What we learned (6 Dec 2026):
 - Deepgram's Hindi voices could be understood but did not sound good: one lisped, one sounded
   like reading a script and shouting.
 - Gemini 3.8 Flash-Lite TTS with the voice `hi-in-csagent-10` sounds right. The first audio
-  came after 0.6 to 1.1 s. Its price doubles on 1 Jan 2027, so it was first the backup. Since
-  12 Dec it is the first choice: in the voice tests the user liked it more than Speechify.
+  came after 0.6 to 1.1 s. Its price doubles on 1 Jan 2027, so it was first the backup. On
+  12 Dec it became the first choice: in the voice tests the user liked it more than Speechify.
+  Since 13 Dec it is the backup again: it allows only 100 requests a day, one per sentence.
 - Speechify (`simba-3.5`, Hindi voice `ishita`): the user found the voice good, and it has free
-  credits, so it was first the first choice. The first audio came after 0.4 to 1.3 s. Since
-  12 Dec it is the backup: in the voice tests it sounded worse and read our text less well.
+  credits, so it was first the first choice. The first audio came after 0.4 to 1.3 s. On
+  12 Dec it became the backup: in the voice tests it sounded worse and read our text less well.
+  Since 13 Dec it is the first choice again, because of Gemini's daily limit.

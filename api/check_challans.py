@@ -6,6 +6,8 @@ Rules (plan: safety rules):
 - The number is only read, never saved. The endpoint takes it in the request body (POST), so the
   server's access log does not show it either.
 - The challans in the reply carry no licence number.
+- A number must start with its state code (UP, DL) or, in the Bharat series, the year and BH
+  (22BH1234AA). Without it, part of the number was missed: a 422 error, so the user is asked.
 
 Try it:   uv run python -m api.check_challans "up 14 x 8704"
 """
@@ -23,6 +25,9 @@ DEMO_NOTE = (
     "Demo data: these challans are made up. Real challans are checked and paid on the official "
     "e-challan website of Parivahan, not here."
 )
+
+# All three numbers start with a state code (UP, DL); a Bharat-series vehicle with the year and BH
+STARTS_RIGHT = re.compile(r"[A-Z]{2}|\d{2}BH")
 
 
 class ChallanQuery(BaseModel):
@@ -62,12 +67,17 @@ def clean_number(number: str) -> str:
 
 
 def check_challans(query: ChallanQuery) -> ChallanResult:
-    """The challans for one number. Raises ValueError when the number is too short to be one."""
+    """The challans for one number. Raises ValueError when it cannot be a whole number."""
     number = clean_number(query.number)
     if len(number) < 4:  # Hindi letters are removed too: "यूपी" must come as "UP"
         raise ValueError(
             f"'{query.number}' is not a vehicle, licence or challan number. Send it in English "
             "letters and digits, for example UP14X8704."
+        )
+    if not STARTS_RIGHT.match(number):  # by voice, "UP" was once heard as "अब" and dropped
+        raise ValueError(
+            f"{number} does not start with a state code such as UP or DL, so part of it is "
+            "missing. Check the whole number, for example UP14X8704."
         )
 
     with engine.connect() as conn:

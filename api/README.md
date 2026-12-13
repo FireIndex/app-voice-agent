@@ -56,6 +56,7 @@ web app (`web/`) at http://127.0.0.1:8000.
   number, newest first, with `pending_rupees`, the fines still to pay. The number may be a
   vehicle, driving licence or challan number: all three are searched, and `matched_by` says
   which one fitted. It is cleaned first ("up 14 x-8704" is UP14X8704); with fewer than 4
-  letters and digits left it is a 422. It is POST, so the number never appears in an address
+  letters and digits left, or without a state code at the start (UP, DL; or the year and BH
+  for a Bharat-series number), it is a 422: by voice the state code was once lost. It is POST, so the number never appears in an address
   or the access log, and it is never saved. The challans carry no licence number. Try it:
   `uv run python -m api.check_challans "up 14 x 8704"`.

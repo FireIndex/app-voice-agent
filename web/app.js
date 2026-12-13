@@ -994,6 +994,7 @@ document.querySelector("#chat-form").addEventListener("submit", (event) => {
 // (agent/voice.py) joins it too. Both sides' words come back as text and appear in the chat.
 
 const voiceMessages = {}; // a piece of speech's ID -> its message in the chat
+let pageGreeting = null; // the page's own greeting, until the spoken greeting takes its place
 
 async function startVoice() {
   agentState = "initializing";
@@ -1054,7 +1055,12 @@ async function showVoiceWords(reader) {
   const id = reader.info.attributes["lk.segment_id"];
   const mic = room.localParticipant.getTrackPublication(LivekitClient.Track.Source.Microphone);
   const fromUser = reader.info.attributes["lk.transcribed_track_id"] === mic?.trackSid;
-  if (!voiceMessages[id]) voiceMessages[id] = addMessage(fromUser ? "user" : "bot", "");
+  if (!voiceMessages[id]) {
+    // The agent greets out loud with the same words: shown once, if nothing came after them
+    if (!fromUser && pageGreeting?.matches(":only-child")) pageGreeting.remove();
+    pageGreeting = null;
+    voiceMessages[id] = addMessage(fromUser ? "user" : "bot", "");
+  }
   const message = voiceMessages[id];
   if (fromUser) {
     message.textContent = await reader.readAll(); // each stream has all the words so far
@@ -1126,6 +1132,6 @@ for (const element of document.querySelectorAll("[data-icon]")) {
   element.insertAdjacentHTML("afterbegin", icon(element.dataset.icon));
 }
 addCarPaints(); // the gradients of the car pictures (cars.js)
-addMessage("bot", "नमस्ते! किस city में और कितने budget तक की गाड़ी दिखाऊँ?");
+pageGreeting = addMessage("bot", "नमस्ते! किस city में और कितने budget तक की गाड़ी दिखाऊँ?");
 showMic();
 render();

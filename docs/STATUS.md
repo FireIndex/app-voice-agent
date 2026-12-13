@@ -4,7 +4,7 @@ Updated 13 Dec 2026. Update this file at the end of every work session.
 
 **Where we are:** all week-1 work and Level 2 are done before week 1 starts (the build runs
 7 Dec 2026 to 17 Jan 2027). The stack is chosen: OpenAI `gpt-6-luna` (LLM), Deepgram
-(speech-to-text), Gemini TTS with Speechify as the backup (text-to-speech, since 12 Dec). Level 3 is done: the
+(speech-to-text), Speechify with Gemini TTS as the backup (text-to-speech, since 13 Dec). Level 3 is done: the
 API (with the user's own km and owner filters) and the typed LangGraph agent that calls it.
 Search also takes a carmaker, model and features (committed). Level 4's three parts are built
 and committed: (1) the screen state and `update_ui`, (2) the web app, (3) `request_visit`.
@@ -438,6 +438,22 @@ user's own voice test, and the user's `min_delay` change.
     in India). LiveKit sends one request per sentence (the plugin does not stream), so that is
     about 100 spoken sentences, or about 5 demo chats, a day.
   - Core checks results log and the plan's FR status updated.
+- After the voice tests (13 Dec, the user decided):
+  - Speechify first, Gemini the backup (`TTS_PROVIDERS=speechify,gemini` in `.env` and
+    `.env.example`), because of Gemini's 100 requests a day. READMEs, `agent/speech.py`,
+    `pyproject.toml` comments and the plan updated.
+  - The greeting shows once: when the agent's spoken greeting comes and the page's own greeting
+    is still the only message, the spoken one takes its place (`pageGreeting` in `app.js`).
+    Checked in Chrome with made-up voice words (no room, nothing paid): agent first, 1 message;
+    after a typed message or the user's words, the page's greeting stays.
+  - A number without a state code: `check_challans` (API) answers 422 when the number does not
+    start with 2 letters (UP, DL) or, for a Bharat-series number, the year and BH (22BH1234AA),
+    so the page's box says so too; the prompt says never guess, read back what was heard and
+    ask. With a hint that "UP" can be heard as "अब", the agent guessed UP and checked at once,
+    so the hint was removed. Typed with the real agent (6 turns, about 9 calls): Deepgram's
+    "अब चौदह गुना आठ हज़ार सात सौ चार" was read back as 14X8704 and the whole number asked
+    for, twice; "हाँ, UP 14 X 8704", "UP14X8704" and "यूपी 14 एक्स 8704" were checked at once
+    (2 challans, ₹1,000). 54 checks pass.
 
 ## Next: the user
 
@@ -446,9 +462,10 @@ user's own voice test, and the user's `min_delay` change.
 - [ ] Decide: mark the home Wi-Fi Private and allow Python on Private networks only.
 - [x] Decide the TTS order and say yes to the voice tests (13 Dec): Gemini first, Speechify the
   backup; runs A and B are done (above, "Voice tests in the web app").
-- [ ] Restart `agent.voice dev` (Ctrl+C, then run it again): the one running since 09:38 read
-  `TTS_PROVIDERS=speechify`, so it speaks with Speechify alone. Claude could not stop it (it is
-  yours). Gemini's quota for today is used up until about 13:30; until then the backup speaks.
+- [ ] Restart the API, `agent.server` and `agent.voice dev` (Ctrl+C, then run each again). They
+  run the 09:38 code: the API has no state-code rule, the agents have the old prompt, and the
+  voice worker read `TTS_PROVIDERS=speechify`, so it has no backup voice. Claude could not stop
+  them (they are yours). The page's greeting fix needs only a page reload.
 - [x] Restart the API and `agent.server` with the new code (13 Dec, 08:25).
 - [x] Restart the API, `agent.server` and `agent.voice dev` with the challan code (13 Dec,
   09:38). The user tested the challan check.
@@ -493,9 +510,8 @@ user's own voice test, and the user's `min_delay` change.
   with `agent.voice dev` running, open http://127.0.0.1:8000, click "Talk", and say the demo
   story to the end ("Haan" saves) and "UP 14 X 8704 ke challan batao". Paid: Deepgram,
   gpt-6-luna and the voice.
-- [ ] Decide (Claude's proposals): (1) the greeting shows twice when voice starts: drop the
-  page's greeting then? (2) A vehicle number heard without a 2-letter state code ("14X8704"):
-  read it back and ask before checking? (3) Gemini's 100 sentences a day (Open decisions).
+- [x] Decided 13 Dec: show the greeting once, read back a number without a state code, and
+  Speechify first (above, "After the voice tests").
 
 ## Next: Claude
 
@@ -531,6 +547,6 @@ user's own voice test, and the user's `min_delay` change.
   challan data would come from, and the logs: the voice worker's terminal log prints the user's
   words, so a spoken number too; week 5 tracing (Langfuse) must hide such numbers.
 - Insurance (shown as "coming soon" since 13 Dec): what it does is not decided.
-- Gemini TTS allows 100 requests a day on our tier, and LiveKit sends one per sentence: about 5
-  demo chats a day. Before the demo goes public (week 6): a higher Gemini tier, Speechify first
-  for visitors, or a daily session limit low enough (FR-23).
+- Voice cost when the demo goes public (week 6): Speechify speaks first since 13 Dec (Gemini
+  allows 100 requests a day, one per sentence). Speechify's credits and spend cap then set how
+  many visitors can talk a day, with FR-23's daily session limit.

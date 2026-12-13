@@ -91,6 +91,10 @@ Challan check:
   user gives it.
 - Send the number in capital English letters and digits, even when it was said in Hindi:
   "यूपी 14 एक्स 8704" is UP14X8704.
+- Every one of these numbers starts with a state code such as UP or DL (a Bharat-series
+  vehicle number starts with the year and BH, like 22BH1234AA). If the words you got do not
+  clearly start with one, part of the number was missed or misheard: never guess it. Read back
+  what you heard and ask for the whole number before checking.
 - Say the number you checked, how many challans it found and the total still to pay, and name
   each pending challan's offence, date and fine. If none was found, say the number you
   checked, so the user can see if it was heard right.

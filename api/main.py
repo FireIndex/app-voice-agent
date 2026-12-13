@@ -94,7 +94,7 @@ def challans(query: ChallanQuery) -> ChallanResult:
     """check_challans: the challans for one vehicle, licence or challan number (demo data)."""
     try:
         return check_challans(query)
-    except ValueError as error:  # too short to be a number
+    except ValueError as error:  # too short, or no state code at the start
         raise HTTPException(status_code=422, detail=str(error))
 
 

@@ -16,7 +16,8 @@
     no price or condition judgment, no loans, no ID details, read back a visit before saving it)
     and today's date, so "Saturday ko" becomes an exact date. Its challan rules: one vehicle,
     licence or challan number per check, never ask for the licence number, say a licence number
-    only by its last 4 characters, and no paying or contesting (the official e-challan website
+    only by its last 4 characters, a number heard without its state code (UP, DL) is read back
+    and asked for, never guessed, and no paying or contesting (the official e-challan website
     does that).
   - `screen.py` (Level 4): what the browser shows (`Screen`: the page, from "home" on; the
     search behind the results, with its limits, `sort_by` and `page_number`; how many it found;
@@ -42,11 +43,11 @@
     screen when it changes and the time of each turn.
 - **Week 4 (Level 5):** the same agent inside LiveKit Agents, by voice.
   - `speech.py`: Deepgram speech-to-text (Nova-3, "multi", `KEY_TERMS`) and the voices, with
-    the settings our tests picked: Gemini TTS, and Speechify as the backup. `TTS_PROVIDERS` in
+    the settings our tests picked: Speechify, and Gemini TTS as the backup. `TTS_PROVIDERS` in
     `.env` sets the order, and LiveKit's `FallbackAdapter` lets the next voice speak when one
     fails. Gemini needs API version `v1beta`, which `make_gemini` sets. Gemini's TTS does not
     stream, so LiveKit asks it once per sentence, and our tier allows 100 requests a day (about
-    5 demo chats); after that the backup speaks.
+    5 demo chats). That is why Speechify speaks first (since 13 Dec).
   - `voice.py`: the LiveKit session. Silero VAD (on this computer) hears when you speak. After
     `min_delay` seconds of silence your turn ends, and your voice stops the agent's speech.
     `CarAgent.llm_node` runs our graph for each turn and passes on only the LLM's words, as they

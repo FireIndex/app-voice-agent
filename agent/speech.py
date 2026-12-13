@@ -2,7 +2,7 @@
 
 The settings are the ones our tests picked (evals/check_stt.py, evals/check_tts.py):
 - Deepgram Nova-3 in "multi" mode with key terms: all 7 test clips right.
-- Gemini TTS (voice hi-in-csagent-10), and Speechify simba-3.5 (Hindi voice ishita) as the
+- Speechify simba-3.5 (Hindi voice ishita), and Gemini TTS (voice hi-in-csagent-10) as the
   backup. TTS_PROVIDERS in .env sets the order. The text must be Devanagari with English car
   words, which the system prompt in agent/graph.py asks for.
 """
